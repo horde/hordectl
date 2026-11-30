@@ -22,9 +22,7 @@ namespace Horde\Hordectl\Service\WebserverConfig;
  */
 final class ApacheVhostEmitter
 {
-    public function __construct(private readonly RenderHelper $render)
-    {
-    }
+    public function __construct(private readonly RenderHelper $render) {}
 
     /**
      * @return list<EmitEntry>
@@ -176,7 +174,7 @@ final class ApacheVhostEmitter
             '    in the tls/ sketch and is written only once.',
             '',
             'Host: ' . $host,
-            'Apps: ' . implode(', ', array_map(fn (AppEntry $a) => $a->id, $apps)),
+            'Apps: ' . implode(', ', array_map(fn(AppEntry $a) => $a->id, $apps)),
             $rootApp !== null
                 ? 'Root app (owns DocumentRoot): ' . $rootApp->id
                 : 'No root-anchored app on this host. DocumentRoot points at the bundle web root.',
@@ -203,7 +201,7 @@ final class ApacheVhostEmitter
         $port = $anyTls ? '443' : '80';
         $body = $header;
         if ($rootCollision) {
-            $collidingIds = implode(', ', array_map(fn (AppEntry $a) => $a->id, $rootAnchored));
+            $collidingIds = implode(', ', array_map(fn(AppEntry $a) => $a->id, $rootAnchored));
             $body .= "# ERROR: multiple apps on host " . $host . " are root-anchored: " . $collidingIds . "\n";
             $body .= "# Apache can only bind DocumentRoot to one directory per vhost.\n";
             $body .= "# Give all but one of these apps a path prefix in --app-webroots.\n\n";

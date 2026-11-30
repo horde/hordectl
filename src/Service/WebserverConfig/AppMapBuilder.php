@@ -13,6 +13,7 @@ namespace Horde\Hordectl\Service\WebserverConfig;
 
 use Horde\Hordectl\Service\AdminApiClient;
 use Horde\Yaml\Yaml;
+use Throwable;
 
 /**
  * Resolves the three input tiers (live registry / stdin JSON /
@@ -40,7 +41,7 @@ final class AppMapBuilder
     {
         try {
             $registry = $client->getRegistry();
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             return MapBuildResult::failure(sprintf(
                 'Live registry unavailable: %s',
                 $e->getMessage(),
@@ -63,7 +64,7 @@ final class AppMapBuilder
         }
         try {
             $decoded = Yaml::load($raw);
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             return MapBuildResult::failure(sprintf(
                 'stdin was not valid YAML: %s',
                 $e->getMessage(),
@@ -207,7 +208,7 @@ final class AppMapBuilder
             $byWebroot[$app->webroot][] = $app;
         }
         foreach ($byWebroot as $webroot => $collisionSet) {
-            $filesroots = array_unique(array_map(fn (AppEntry $a) => $a->fileroot, $collisionSet));
+            $filesroots = array_unique(array_map(fn(AppEntry $a) => $a->fileroot, $collisionSet));
             if (count($filesroots) > 1) {
                 return MapBuildResult::failure(sprintf(
                     'Registry misconfiguration: webroot %s is claimed by different fileroots: %s',

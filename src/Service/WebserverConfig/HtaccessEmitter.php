@@ -20,9 +20,7 @@ namespace Horde\Hordectl\Service\WebserverConfig;
  */
 final class HtaccessEmitter
 {
-    public function __construct(private readonly RenderHelper $render)
-    {
-    }
+    public function __construct(private readonly RenderHelper $render) {}
 
     /**
      * @param list<AppEntry> $apps

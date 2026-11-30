@@ -43,8 +43,7 @@ final class AppEntry
         public readonly string $themesfs = '',
         /** URL prefix for themes. */
         public readonly string $themesuri = '',
-    ) {
-    }
+    ) {}
 
     /**
      * True when webroot carries an absolute scheme (https:// / http://).

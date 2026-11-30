@@ -27,9 +27,7 @@ namespace Horde\Hordectl\Service\WebserverConfig;
  */
 final class NginxEmitter
 {
-    public function __construct(private readonly RenderHelper $render)
-    {
-    }
+    public function __construct(private readonly RenderHelper $render) {}
 
     /**
      * @return list<EmitEntry>
@@ -218,7 +216,7 @@ final class NginxEmitter
             '  - Cannot follow certbot / operator-managed TLS knobs.',
             '',
             'Host: ' . $host,
-            'Apps: ' . implode(', ', array_map(fn (AppEntry $a) => $a->id, $apps)),
+            'Apps: ' . implode(', ', array_map(fn(AppEntry $a) => $a->id, $apps)),
             $rootApp !== null
                 ? 'Root app (owns server `root`): ' . $rootApp->id
                 : 'No root-anchored app on this host. The generator omits the server-level `root`.',
@@ -246,7 +244,7 @@ final class NginxEmitter
         $port = $anyTls ? '443 ssl' : '80';
         $body = $header;
         if ($rootCollision) {
-            $collidingIds = implode(', ', array_map(fn (AppEntry $a) => $a->id, $rootAnchored));
+            $collidingIds = implode(', ', array_map(fn(AppEntry $a) => $a->id, $rootAnchored));
             $body .= "# ERROR: multiple apps on host " . $host . " are root-anchored: " . $collidingIds . "\n";
             $body .= "# nginx can only bind one `root` per server block.\n";
             $body .= "# Give all but one of these apps a path prefix in --app-webroots.\n\n";

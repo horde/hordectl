@@ -34,6 +34,7 @@ use Psr\Http\Message\RequestFactoryInterface;
 use RuntimeException;
 use Exception;
 use ZipArchive;
+use stdClass;
 
 /**
  * Install Horde by downloading latest horde/bundle
@@ -749,7 +750,7 @@ class Install implements Module, ModuleUsage
         }
 
         $composerData = json_decode((string) file_get_contents($composerFile));
-        if (!$composerData instanceof \stdClass) {
+        if (!$composerData instanceof stdClass) {
             return false;
         }
 

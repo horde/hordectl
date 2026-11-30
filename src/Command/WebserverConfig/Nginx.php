@@ -76,7 +76,7 @@ final class Nginx implements Module, ModuleUsage
         $render = new RenderHelper();
         $map = WebserverConfigOptions::resolveMap(
             $opts,
-            fn () => $this->apiClient ??= $this->createApiClientFromTarget($target),
+            fn() => $this->apiClient ??= $this->createApiClientFromTarget($target),
             new AppMapBuilder(),
             $this->output,
         );

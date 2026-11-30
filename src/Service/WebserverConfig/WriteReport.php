@@ -28,8 +28,7 @@ final class WriteReport
         public readonly array $skipped,
         public readonly array $sketched,
         public readonly array $failed,
-    ) {
-    }
+    ) {}
 
     public function ok(): bool
     {

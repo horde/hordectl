@@ -45,8 +45,7 @@ final class GenerationContext
         public readonly string $tier,
         public readonly string $flavor,
         public readonly array $flags,
-    ) {
-    }
+    ) {}
 
     /**
      * Renders the reproducer as a shell command. Preserves the tier's

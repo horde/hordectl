@@ -41,8 +41,7 @@ final class MapBuildResult
         public readonly string $error,
         public readonly array $warnings,
         public readonly string $bundleWebRoot = '',
-    ) {
-    }
+    ) {}
 
     /**
      * @param list<AppEntry> $apps
