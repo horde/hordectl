@@ -102,4 +102,6 @@ ci-platform:
     - ext-xmlwriter
 ci-platform-flags:
   needs_installer_plugin: true
-keywords: null
+keywords:
+  - deploy
+  - configure
