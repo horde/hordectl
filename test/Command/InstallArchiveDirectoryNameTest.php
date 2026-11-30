@@ -50,10 +50,8 @@ class InstallArchiveDirectoryNameTest extends TestCase
         $this->instance = $ref->newInstanceWithoutConstructor();
 
         $this->getArchiveDirectoryName = $ref->getMethod('getArchiveDirectoryName');
-        $this->getArchiveDirectoryName->setAccessible(true);
 
         $this->findSingleTopLevelDirectory = $ref->getMethod('findSingleTopLevelDirectory');
-        $this->findSingleTopLevelDirectory->setAccessible(true);
     }
 
     protected function tearDown(): void
