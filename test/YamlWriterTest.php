@@ -4,12 +4,11 @@ namespace Horde\Hordectl\Test;
 
 use Horde\Hordectl\YamlWriter;
 use Horde\Yaml\Dumper;
-use PHPUnit\Framework\TestCase;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
+use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\TestCase;
 
-/**
- * @coversNothing
- */
+#[CoversNothing]
 #[AllowMockObjectsWithoutExpectations]
 class YamlWriterTest extends TestCase
 {

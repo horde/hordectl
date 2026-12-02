@@ -30,9 +30,9 @@ jobs:
         git config --global user.name "PHPDOC CI Job"
         git config --global user.email "ci-job@maintaina.com"
     - name: Checkout
-      uses: actions/checkout@v2
+      uses: actions/checkout@v5
     - name: Checkout Doc Dir
-      uses: actions/checkout@v2
+      uses: actions/checkout@v5
       with:
         repository: maintaina/phpdoc
         token: ${{secrets.PHPDOC_TOKEN}}

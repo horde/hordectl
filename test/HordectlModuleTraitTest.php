@@ -9,13 +9,14 @@ use Horde\Hordectl\HordectlModuleTrait;
 use Horde\Argv\Parser;
 use Horde\Argv\Option;
 use Horde\Argv\OptionGroup;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
 
 /**
  * Test the HordectlModuleTrait
- * @coversNothing
  */
+#[CoversNothing]
 class HordectlModuleTraitTest extends TestCase
 {
     private $trait;
