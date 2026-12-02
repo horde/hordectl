@@ -7,6 +7,7 @@ namespace Horde\Hordectl\Test;
 use Horde\Hordectl\Dependencies;
 use Horde\Hordectl\Service\AdminApiClient;
 use Horde\Injector\Scope;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 use Throwable;
 
@@ -14,8 +15,8 @@ use Throwable;
  * Integration test for AdminApiClient DI setup
  *
  * Note: This test requires Horde to be bootstrapped
- * @coversNothing
  */
+#[CoversNothing]
 class AdminApiClientIntegrationTest extends TestCase
 {
     public function testAdminApiClientCanBeRetrievedFromDI(): void

@@ -22,7 +22,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Install PHP 8.6 and prerequisites
         run: |
@@ -55,11 +55,16 @@ jobs:
           if [ "${{ matrix.webserver }}" != "frankenphp" ]; then
             sudo apt install -y "${{ matrix.webserver }}"
           else
-            # Install the standalone native binary. This lane deliberately
-            # does not use Docker or PHP-FPM.
-            curl -fsSL https://frankenphp.dev/install.sh \
-              | sudo env BIN_DIR=/usr/local/bin sh
-            /usr/local/bin/frankenphp version
+            # Install FrankenPHP natively. This lane deliberately does not
+            # use Docker or PHP-FPM. The installer picks the location itself
+            # (/usr/bin/frankenphp for the package install, /usr/local/bin
+            # for the standalone binary), so later steps resolve it via PATH.
+            curl -fsSL https://frankenphp.dev/install.sh | sudo sh
+            # The package may enable a systemd unit; this lane runs its own
+            # instance with the generated Caddyfile.
+            sudo systemctl disable --now frankenphp.service 2>/dev/null || true
+            command -v frankenphp
+            frankenphp version
           fi
 
           # Verify installations
@@ -262,10 +267,10 @@ jobs:
           # Ubuntu runners can inherit an OpenSSL policy that prevents the
           # standalone binary's curl extension from initializing.
           sudo env OPENSSL_CONF=/dev/null \
-            /usr/local/bin/frankenphp validate \
+            "$(command -v frankenphp)" validate \
             --config /etc/frankenphp/Caddyfile --adapter caddyfile
           sudo env OPENSSL_CONF=/dev/null \
-            /usr/local/bin/frankenphp run \
+            "$(command -v frankenphp)" run \
             --config /etc/frankenphp/Caddyfile --adapter caddyfile \
             > /tmp/frankenphp.log 2>&1 &
           sleep 3
