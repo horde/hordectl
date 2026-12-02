@@ -59,7 +59,7 @@ class Apps implements Module, ModuleUsage
     public function __construct(Injector $dependencies)
     {
         $this->dependencies = $dependencies;
-        $this->cli = $dependencies->getInstance(HordeCli::class);
+        $this->cli = $dependencies->get(HordeCli::class);
         $this->output = $dependencies->createOutput($this->cli);
     }
 
@@ -87,7 +87,7 @@ class Apps implements Module, ModuleUsage
         try {
             $appList = $this->apiClient->listApplications();
 
-            $writer = $this->dependencies->getInstance('\Horde\Hordectl\YamlWriter');
+            $writer = $this->dependencies->get('\Horde\Hordectl\YamlWriter');
 
             if ($appList->isEmpty()) {
                 $this->cli->writeln();

@@ -22,7 +22,7 @@ class Version implements Module, ModuleUsage
     public function __construct(Injector $dependencies)
     {
         $this->dependencies = $dependencies;
-        $this->cli = $dependencies->getInstance(HordeCli::class);
+        $this->cli = $dependencies->get(HordeCli::class);
         $this->output = $dependencies->createOutput($this->cli);
     }
 

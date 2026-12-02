@@ -26,9 +26,9 @@ class Query implements Module, ModuleUsage
     public function __construct(Injector $dependencies)
     {
         $this->dependencies = $dependencies;
-        $this->cli = $dependencies->getInstance(HordeCli::class);
+        $this->cli = $dependencies->get(HordeCli::class);
         $this->output = $dependencies->createOutput($this->cli);
-        $this->_parser = $dependencies->getInstance(Parser::class);
+        $this->_parser = $dependencies->get(Parser::class);
         // We stop parsing after the first positional
         $this->_parser->allowInterspersedArgs = false;
         $this->_initModules(
@@ -73,7 +73,7 @@ class Query implements Module, ModuleUsage
             return true;
         }
 
-        $writer = $this->dependencies->getInstance('\Horde\Hordectl\YamlWriter');
+        $writer = $this->dependencies->get('\Horde\Hordectl\YamlWriter');
         $res = false;
         foreach ($this->listModules() as $module) {
             $res |= $module->handle($moduleArgs);

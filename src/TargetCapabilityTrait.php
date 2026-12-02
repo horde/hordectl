@@ -33,7 +33,7 @@ trait TargetCapabilityTrait
         // Check for --target flag override (stored in dependencies)
         if (isset($this->dependencies)) {
             try {
-                $targetOverride = $this->dependencies->getInstance('hordectl.target_override');
+                $targetOverride = $this->dependencies->get('hordectl.target_override');
                 if (!empty($targetOverride)) {
                     return $resolver->getTarget($config, $targetOverride);
                 }
@@ -41,7 +41,7 @@ trait TargetCapabilityTrait
                 // Target specified via --target doesn't exist - re-throw
                 throw $e;
             } catch (Exception $e) {
-                // No override set (getInstance failed), continue to get current target
+                // No override set (get failed), continue to get current target
             }
         }
 

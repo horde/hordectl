@@ -36,7 +36,7 @@ class HelpTest extends TestCase
     private function injectorFor(HordeCli $cli, Parser $parser): Dependencies
     {
         $injector = $this->createStub(Dependencies::class);
-        $injector->method('getInstance')
+        $injector->method('get')
             ->willReturnCallback(function ($class) use ($cli, $parser) {
                 if ($class === HordeCli::class) {
                     return $cli;

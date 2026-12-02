@@ -21,8 +21,8 @@ use PHPUnit\Framework\TestCase;
  * each one through the injector.
  *
  * Rather than mocking the whole discovery surface (which requires stubbing
- * getInstance() responses for every Command class the trait discovers), we
- * use a real Dependencies container. Real getInstance() calls resolve the
+ * get() responses for every Command class the trait discovers), we
+ * use a real Dependencies container. Real get() calls resolve the
  * command classes for us; we only substitute Horde\Cli\Cli and Parser at
  * the injector level so we can observe writeln() and property state.
  */

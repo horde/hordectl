@@ -40,7 +40,7 @@ class UserTest extends TestCase
     private function injectorWithCli(HordeCli $cli): Dependencies|MockObject
     {
         $injector = $this->createStub(Dependencies::class);
-        $injector->method('getInstance')
+        $injector->method('get')
             ->willReturnCallback(function ($class) use ($cli) {
                 if ($class === HordeCli::class) {
                     return $cli;
