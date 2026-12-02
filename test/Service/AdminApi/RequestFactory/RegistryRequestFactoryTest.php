@@ -40,9 +40,7 @@ class RegistryRequestFactoryTest extends TestCase
         $factory = new RegistryRequestFactory($this->config, $this->requestFactory);
         $request = $factory->create();
 
-        // Registry is a pure read. GET, not POST (unlike the older
-        // introspection endpoints which inherited POST from a body-parser
-        // convention that never applied to reads without input).
+        // Registry is a pure read. Use GET.
         $this->assertSame('GET', $request->getMethod());
         $this->assertSame(
             'http://localhost/horde/api/v1/admin/registry',

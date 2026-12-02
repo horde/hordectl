@@ -35,7 +35,7 @@ final class GenerationContext
 {
     /**
      * @param 'live-registry'|'stdin-yaml'|'defaults' $tier
-     * @param 'apache-vhost'|'nginx'|'htaccess' $flavor
+     * @param 'apache-vhost'|'nginx'|'frankenphp'|'htaccess' $flavor
      * @param array<string, string|bool> $flags Reduced argv, only the flags this
      *        run consumed. Keys are the long-form option name (`--default-url`
      *        etc.); values are the raw string the user provided, or `true` for

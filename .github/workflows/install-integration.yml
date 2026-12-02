@@ -7,14 +7,15 @@ on:
 
 jobs:
   install-test:
-    # Matrix runs the same install lane twice: once with apache2,
-    # once with nginx. Shared steps live once; per-webserver steps
-    # gate on `matrix.webserver`. See doc/INSTALL_HORDE.md for the
+    # Matrix runs the same install lane with apache2, nginx and
+    # FrankenPHP classic mode. Shared steps first.
+    #
+    # per-webserver steps are dependent on `matrix.webserver`. See doc/INSTALL_HORDE.md for the
     # human-facing walkthrough this workflow automates.
     strategy:
       fail-fast: false
       matrix:
-        webserver: [apache2, nginx]
+        webserver: [apache2, nginx, frankenphp]
     name: install-test (ubuntu26.04-php8.6-mysql-${{ matrix.webserver }})
     runs-on: ubuntu-26.04
     timeout-minutes: 20
@@ -49,8 +50,17 @@ jobs:
             php8.6-bcmath \
             php8.6-zip \
             mysql-server \
-            ${{ matrix.webserver }} \
             composer
+
+          if [ "${{ matrix.webserver }}" != "frankenphp" ]; then
+            sudo apt install -y "${{ matrix.webserver }}"
+          else
+            # Install the standalone native binary. This lane deliberately
+            # does not use Docker or PHP-FPM.
+            curl -fsSL https://frankenphp.dev/install.sh \
+              | sudo env BIN_DIR=/usr/local/bin sh
+            /usr/local/bin/frankenphp version
+          fi
 
           # Verify installations
           php -v
@@ -225,6 +235,45 @@ jobs:
           # Verify services are running
           sudo systemctl status php8.6-fpm --no-pager
           sudo systemctl status nginx --no-pager
+
+      - name: Generate FrankenPHP Caddyfile via webserver-config
+        if: matrix.webserver == 'frankenphp'
+        run: |
+          set -ex
+
+          sudo mkdir -p /var/www/horde/var/webserver
+          sudo ./bin/hordectl webserver-config frankenphp \
+            --default-url=http://localhost \
+            --root-bundle-path=/var/www/horde \
+            --output-dir=/var/www/horde/var/webserver/frankenphp \
+            --force
+
+      - name: Configure FrankenPHP classic mode
+        if: matrix.webserver == 'frankenphp'
+        run: |
+          set -ex
+
+          sudo mkdir -p /etc/frankenphp
+          sudo mkdir -p /var/www/horde/var/log
+          sudo sh -c 'cat \
+            /var/www/horde/var/webserver/frankenphp/frankenphp-global.caddyfile \
+            /var/www/horde/var/webserver/frankenphp/sites/localhost.caddyfile \
+            > /etc/frankenphp/Caddyfile'
+          # Ubuntu runners can inherit an OpenSSL policy that prevents the
+          # standalone binary's curl extension from initializing.
+          sudo env OPENSSL_CONF=/dev/null \
+            /usr/local/bin/frankenphp validate \
+            --config /etc/frankenphp/Caddyfile --adapter caddyfile
+          sudo env OPENSSL_CONF=/dev/null \
+            /usr/local/bin/frankenphp run \
+            --config /etc/frankenphp/Caddyfile --adapter caddyfile \
+            > /tmp/frankenphp.log 2>&1 &
+          sleep 3
+          ss -ltn '( sport = :80 )'
+          curl -f http://localhost/ || {
+            cat /tmp/frankenphp.log
+            exit 1
+          }
 
       - name: Verify target was auto-created
         run: |
@@ -431,6 +480,18 @@ jobs:
             }
           echo "✅ nginx provenance carries the correct reproducer"
 
+          echo "--- webserver-config frankenphp from vanilla defaults ---"
+          sudo ./bin/hordectl webserver-config frankenphp \
+            --default-url=http://localhost \
+            --root-bundle-path=/var/www/horde \
+            --output-dir=/var/www/horde/var/webserver-ci/frankenphp
+
+          test -f /var/www/horde/var/webserver-ci/frankenphp/README.md || exit 1
+          test -f /var/www/horde/var/webserver-ci/frankenphp/sites/localhost.caddyfile || exit 1
+          sudo grep -q "classic mode" \
+            /var/www/horde/var/webserver-ci/frankenphp/README.md || exit 1
+          echo "✅ FrankenPHP Caddyfile and provenance were emitted"
+
           echo "--- webserver-config apache-vhost: live registry + --default-url override ---"
           # Mix-and-match tier: fetch the real registry, anchor every
           # relative webroot at http://localhost. Proves the tier-1
@@ -468,12 +529,26 @@ jobs:
         run: |
           set -ex
 
-          # Both flavors serve http://localhost/. This raw transport
+          # Every runtime serves http://localhost/. This raw transport
           # smoke complements the admin API round-trip proven earlier.
           curl -f http://localhost/ || exit 1
 
           # Check for Horde in response
           curl -s http://localhost/ | grep -i "horde" || echo "⚠️  Horde string not found in response"
+
+          if [ "${{ matrix.webserver }}" = "frankenphp" ]; then
+            # A 200 response is not enough: an unmatched Caddy host route can
+            # serve PHP source as an empty/static response. Verify that
+            # FrankenPHP actually executes a PHP script and that the bundle
+            # root follows its application redirect to rendered HTML.
+            PROBE=/var/www/horde/web/.hordectl-frankenphp-probe.php
+            printf '<?php echo "hordectl-frankenphp-ok";' | sudo tee "$PROBE" >/dev/null
+            trap 'sudo rm -f "$PROBE"' EXIT
+            test "$(curl -fsS http://localhost/.hordectl-frankenphp-probe.php)" = "hordectl-frankenphp-ok"
+            curl -fsSL --max-redirs 5 http://localhost/ | grep -qi "horde"
+            sudo rm -f "$PROBE"
+            trap - EXIT
+          fi
 
           echo "✅ Web server responding"
 
@@ -487,11 +562,13 @@ jobs:
             echo ""
             echo "=== Apache access log ==="
             sudo cat /var/log/apache2/access.log 2>/dev/null || echo "no apache2 access.log"
-          else
+          elif [ "${{ matrix.webserver }}" = "nginx" ]; then
             sudo cat /var/log/nginx/error.log 2>/dev/null || echo "no nginx error.log"
             echo ""
             echo "=== nginx access log ==="
             sudo cat /var/log/nginx/access.log 2>/dev/null || echo "no nginx access.log"
+          else
+            sudo cat /tmp/frankenphp.log 2>/dev/null || echo "no FrankenPHP log"
           fi
           echo ""
           echo "=== Live HTTP probes (what the endpoint actually serves) ==="
@@ -522,11 +599,13 @@ jobs:
             echo ""
             echo "=== horde-includes/apps/horde.conf ==="
             sudo cat /etc/apache2/horde-includes/apps/horde.conf 2>/dev/null || echo "no horde app conf"
-          else
+          elif [ "${{ matrix.webserver }}" = "nginx" ]; then
             sudo cat /etc/nginx/sites-available/horde.conf 2>/dev/null || echo "no horde.conf"
             echo ""
             echo "=== horde-includes/apps/horde.conf ==="
             sudo cat /etc/nginx/horde-includes/apps/horde.conf 2>/dev/null || echo "no horde app conf"
+          else
+            sudo cat /etc/frankenphp/Caddyfile 2>/dev/null || echo "no FrankenPHP Caddyfile"
           fi
           echo ""
           echo "=== Filesystem: is rampage.php where the vhost expects it? ==="
@@ -576,3 +655,4 @@ jobs:
           echo "=== webserver-config trees (if generated) ==="
           sudo ls -la /var/www/horde/var/webserver-ci/apache/ 2>/dev/null || echo "no apache tree"
           sudo ls -la /var/www/horde/var/webserver-ci/nginx/ 2>/dev/null || echo "no nginx tree"
+          sudo ls -la /var/www/horde/var/webserver-ci/frankenphp/ 2>/dev/null || echo "no FrankenPHP tree"

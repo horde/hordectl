@@ -28,6 +28,7 @@ use Horde\Injector\Injector;
  *   - htaccess       (regenerates registry-aware .htaccess files)
  *   - apache-vhost   (Apache VirtualHost blocks)
  *   - nginx          (nginx server blocks)
+ *   - frankenphp     (FrankenPHP classic-mode Caddyfiles)
  *
  * Design and rationale live in
  * ~/php/horde-development/tools/hordectl/hordectl-webserver-config-plan-2026-07-08.md
@@ -142,6 +143,7 @@ class WebserverConfig implements Module, ModuleUsage
             'htaccess' => 'Registry-aware .htaccess files under each fileroot',
             'apache-vhost' => 'Apache VirtualHost blocks under var/webserver/apache-vhost/',
             'nginx' => 'nginx server blocks under var/webserver/nginx/',
+            'frankenphp' => 'FrankenPHP classic-mode Caddyfiles under var/webserver/frankenphp/',
             default => '',
         };
     }
