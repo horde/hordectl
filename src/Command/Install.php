@@ -383,31 +383,74 @@ class Install implements Module, ModuleUsage
             return null;
         }
 
-        // For GitHub, use API
+        // For GitHub, use the API and fall back to git (API may be rate limited)
         if ($parsed['type'] === 'github') {
-            $apiUrl = sprintf('https://api.github.com/repos/%s/%s/tags', $parsed['user'], $parsed['repo']);
-
-            try {
-                $request = $this->requestFactory->createRequest('GET', $apiUrl)
-                    ->withHeader('User-Agent', 'hordectl');
-                $response = $this->httpClient->sendRequest($request);
-
-                if ($response->getStatusCode() !== 200) {
-                    return null;
-                }
-
-                $tags = json_decode((string) $response->getBody(), true);
-                if (!is_array($tags) || empty($tags)) {
-                    return null;
-                }
-
-                // Return first tag (most recent)
-                return $tags[0]['name'] ?? null;
-            } catch (Exception $e) {
-                return null;
-            }
+            return $this->getLatestTagFromApi($parsed)
+                ?? $this->getLatestTagFromGit($parsed);
         }
 
+        return null;
+    }
+
+    /**
+     * Query the GitHub API for the most recent tag
+     *
+     * @param array $parsed Parsed GitHub source
+     * @return string|null Tag name or null on failure
+     */
+    private function getLatestTagFromApi(array $parsed): ?string
+    {
+        $apiUrl = sprintf('https://api.github.com/repos/%s/%s/tags', $parsed['user'], $parsed['repo']);
+
+        try {
+            $request = $this->requestFactory->createRequest('GET', $apiUrl)
+                ->withHeader('User-Agent', 'hordectl');
+            $token = getenv('GITHUB_TOKEN') ?: getenv('GH_TOKEN');
+            if ($token) {
+                $request = $request->withHeader('Authorization', 'Bearer ' . $token);
+            }
+            $response = $this->httpClient->sendRequest($request);
+
+            if ($response->getStatusCode() !== 200) {
+                return null;
+            }
+
+            $tags = json_decode((string) $response->getBody(), true);
+            if (!is_array($tags) || empty($tags)) {
+                return null;
+            }
+
+            // First tag is the most recent
+            return $tags[0]['name'] ?? null;
+        } catch (Exception $e) {
+            return null;
+        }
+    }
+
+    /**
+     * Determine the highest tag via git ls-remote (no API rate limits)
+     *
+     * @param array $parsed Parsed GitHub source
+     * @return string|null Tag name or null on failure
+     */
+    private function getLatestTagFromGit(array $parsed): ?string
+    {
+        $url = sprintf('https://github.com/%s/%s.git', $parsed['user'], $parsed['repo']);
+        $output = [];
+        $return = 0;
+        exec(
+            'git ls-remote --tags --refs --sort=-v:refname ' . escapeshellarg($url) . ' 2>/dev/null',
+            $output,
+            $return
+        );
+        if ($return !== 0) {
+            return null;
+        }
+        foreach ($output as $line) {
+            if (preg_match('#\trefs/tags/(.+)$#', $line, $m)) {
+                return $m[1];
+            }
+        }
         return null;
     }
 
