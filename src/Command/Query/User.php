@@ -19,6 +19,10 @@ use RuntimeException;
  * Query command module for Horde users via Admin REST API
  *
  * Uses modern AdminApiClient instead of legacy UserRepo.
+ *
+ * Note: This command ONLY works on the REST transport by choice.
+ *
+ * The MCP transport works but exposes a simpler data structure missing identities.
  */
 class User implements Module, ModuleUsage
 {

@@ -7,10 +7,10 @@ use Horde\Cli\Modular\Module;
 use Horde\Cli\Modular\ModuleUsage;
 use Horde\Argv\Parser;
 use Horde\Cli\Cli as HordeCli;
-use Horde\Hordectl\AdminApiClientTrait;
 use Horde\Hordectl\HordectlModuleTrait as ModuleTrait;
 use Horde\Hordectl\Output;
-use Horde\Hordectl\Service\AdminApiClient;
+use Horde\Hordectl\ResourceGatewayTrait;
+use Horde\Hordectl\Service\ResourceGateway;
 use Horde\Hordectl\TargetCapabilityTrait;
 use Horde\Injector\Injector;
 use RuntimeException;
@@ -22,11 +22,11 @@ class Group implements Module, ModuleUsage
 {
     use ModuleTrait;
     use TargetCapabilityTrait;
-    use AdminApiClientTrait;
+    use ResourceGatewayTrait;
 
     protected HordeCli $cli;
     protected Output $output;
-    private AdminApiClient $apiClient;
+    private ResourceGateway $gateway;
 
     public function __construct(Injector $dependencies)
     {
@@ -45,6 +45,10 @@ class Group implements Module, ModuleUsage
      *   hordectl query group              - Export all groups
      *   hordectl query group <groupname>  - Export specific group
      *
+     * Prefers the admin MCP transport (horde.group tools) and falls back to
+     * the admin REST client when MCP is unavailable. The YAML output
+     * is identical on both transports.
+     *
      * @params array $globalOpts  Commandline Options already parsed by previous levels
      * @params array $argv        The arguments for the parser to digest
      */
@@ -58,35 +62,27 @@ class Group implements Module, ModuleUsage
             return false;
         }
 
-        // Check target capability and create API client
+        $verbose = in_array('--verbose', $argv, true) || in_array('-v', $argv, true);
+
+        // Check target capability and build the resource gateway
         $target = $this->requireApiCapability();
-        $this->apiClient = $this->createApiClientFromTarget($target);
+        $this->gateway = $this->createResourceGatewayFromTarget($target);
 
         $writer = $this->dependencies->getInstance('\Horde\Hordectl\YamlWriter');
 
         try {
             // Check if a specific group name/ID was provided
-            if (isset($argv[1]) && !empty($argv[1])) {
+            if (isset($argv[1]) && !empty($argv[1]) && $argv[1][0] !== '-') {
                 $identifier = $argv[1];
-
-                // Get single group
-                $group = $this->apiClient->getGroup($identifier);
-                $writer->addResource('builtin', 'group', [$group->toArray()]);
+                $group = $this->gateway->getResource('horde.group', $identifier);
+                $writer->addResource('builtin', 'group', [$group]);
             } else {
-                // Get all groups (paginated)
-                $page = 1;
-                $perPage = 100;
-                $allGroups = [];
-
-                do {
-                    $groupList = $this->apiClient->listGroups($page, $perPage);
-                    foreach ($groupList->groups as $group) {
-                        $allGroups[] = $group->toArray();
-                    }
-                    $page++;
-                } while ($groupList->hasNext);
-
+                $allGroups = $this->gateway->listResources('horde.group');
                 $writer->addResource('builtin', 'group', $allGroups);
+            }
+
+            if ($verbose) {
+                $this->output->info('Transport: ' . $this->gateway->lastTransport());
             }
         } catch (RuntimeException $e) {
             $this->emitApiFailure($e);

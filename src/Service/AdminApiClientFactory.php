@@ -38,6 +38,35 @@ class AdminApiClientFactory
      */
     public function createFromTarget(Target $target): AdminApiClient
     {
+        $apiConfig = $this->configFromTarget($target);
+
+        // Create HTTP client (PSR-18)
+        $clientOptions = new HttpClientOptions([
+            'timeout' => 30,
+            'verifyPeer' => $target->verifySsl,
+        ]);
+        $responseFactory = new ResponseFactory();
+        $streamFactory = new StreamFactory();
+        $httpClient = new Curl($responseFactory, $streamFactory, $clientOptions);
+
+        // Create request factory (PSR-17)
+        $requestFactory = new RequestFactory();
+
+        return new AdminApiClient($apiConfig, $httpClient, $requestFactory);
+    }
+
+    /**
+     * Resolve an AdminApiConfig (endpoint & admin_secret) from a Target.
+     *
+     * Shared by AdminApiClientFactory and the MCP client factory
+     *
+     * @param Target $target Target with API configuration
+     * @return AdminApiConfig Resolved endpoint & secret
+     * @throws RuntimeException If target doesn't support API commands or the
+     *                          admin_secret cannot be resolved
+     */
+    public function configFromTarget(Target $target): AdminApiConfig
+    {
         // Validate target has API capability
         if (!$target->supportsApiCommands()) {
             throw new RuntimeException(
@@ -46,7 +75,7 @@ class AdminApiClientFactory
             );
         }
 
-        // For local targets, auto-load secret from conf.php if not in target config
+        // For local targets autoload secret from conf.php if not in target config
         $adminSecret = $target->adminSecret;
         if ($target->isLocal() && ($adminSecret === null || $adminSecret === '')) {
             $confPath = $target->hordeInstallDir . '/var/config/horde/conf.php';
@@ -87,24 +116,9 @@ class AdminApiClientFactory
             );
         }
 
-        // Create API config from target
-        $apiConfig = new AdminApiConfig(
+        return new AdminApiConfig(
             endpoint: $target->endpoint,
             adminSecret: $adminSecret
         );
-
-        // Create HTTP client (PSR-18)
-        $clientOptions = new HttpClientOptions([
-            'timeout' => 30,
-            'verifyPeer' => $target->verifySsl,
-        ]);
-        $responseFactory = new ResponseFactory();
-        $streamFactory = new StreamFactory();
-        $httpClient = new Curl($responseFactory, $streamFactory, $clientOptions);
-
-        // Create request factory (PSR-17)
-        $requestFactory = new RequestFactory();
-
-        return new AdminApiClient($apiConfig, $httpClient, $requestFactory);
     }
 }
