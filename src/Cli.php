@@ -37,7 +37,7 @@ class Cli implements Module
     use HordectlModuleTrait;
     use HasModulesTrait;
 
-    protected HordeCli|Modular $cli;
+    protected HordeCli $cli;
 
     public function __construct(Injector $dependencies)
     {

@@ -15,6 +15,7 @@ namespace Horde\Hordectl;
 use ArrayIterator;
 use Horde\Injector\Injector;
 use DirectoryIterator;
+// @phpstan-ignore class.nameCase
 use Horde\Cli\Modular\ModularCliException;
 
 trait HasModulesTrait
@@ -33,12 +34,12 @@ trait HasModulesTrait
     private function _initModules(Injector $dependencies, string $prefix, string $directory, array $exclude = [])
     {
         if (empty($directory)) {
-            throw new ModularCliException(
+            throw new ModularCliException( // @phpstan-ignore class.nameCase
                 'The "directory" parameter is missing!'
             );
         }
         if (!file_exists($directory)) {
-            throw new ModularCliException(
+            throw new ModularCliException( // @phpstan-ignore class.nameCase
                 sprintf(
                     'The indicated directory %s does not exist!',
                     $directory

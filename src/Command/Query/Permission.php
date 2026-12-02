@@ -35,9 +35,9 @@ class Permission implements Module, ModuleUsage
         $this->dependencies = $dependencies;
         $this->cli = $dependencies->getInstance(HordeCli::class);
         $this->output = $dependencies->createOutput($this->cli);
-        $this->parser = $dependencies->getInstance(Parser::class);
+        $this->_parser = $dependencies->getInstance(Parser::class);
         // We stop parsing after the first positional
-        $this->parser->allowInterspersedArgs = false;
+        $this->_parser->allowInterspersedArgs = false;
     }
 
     /**

@@ -77,6 +77,7 @@ class SyncSecret implements Module
             }
 
             // Load conf.php
+            /** @var array<string, mixed> $conf */
             $conf = [];
             require $confPath;
 
