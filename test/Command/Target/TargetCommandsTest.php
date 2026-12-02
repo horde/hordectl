@@ -45,7 +45,7 @@ class TargetCommandsTest extends TestCase
         $this->mockCli = $this->createStub(HordeCli::class);
         $this->mockParser = new Parser();
 
-        $this->mockInjector->method('getInstance')
+        $this->mockInjector->method('get')
             ->willReturnCallback(function ($class) {
                 if ($class === HordeCli::class) {
                     return $this->mockCli;

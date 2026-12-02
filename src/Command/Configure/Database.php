@@ -53,10 +53,10 @@ class Database implements Module, ModuleUsage
     public function __construct(Injector $dependencies)
     {
         $this->dependencies = $dependencies;
-        $this->cli = $dependencies->getInstance(HordeCli::class);
+        $this->cli = $dependencies->get(HordeCli::class);
         $this->output = $dependencies->createOutput($this->cli);
-        $this->configManager = $dependencies->getInstance(ConfigManager::class);
-        $this->_parser = $dependencies->getInstance(Parser::class);
+        $this->configManager = $dependencies->get(ConfigManager::class);
+        $this->_parser = $dependencies->get(Parser::class);
         $this->_parser->allowInterspersedArgs = false;
     }
 

@@ -35,9 +35,9 @@ class Update implements Module
     public function __construct(Injector $dependencies)
     {
         $this->dependencies = $dependencies;
-        $this->cli = $dependencies->getInstance(HordeCli::class);
+        $this->cli = $dependencies->get(HordeCli::class);
         $this->output = $dependencies->createOutput($this->cli);
-        $this->parser = $dependencies->getInstance(Parser::class);
+        $this->parser = $dependencies->get(Parser::class);
     }
 
     public function handle(array $argv = []): bool

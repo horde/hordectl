@@ -44,9 +44,9 @@ final class Update implements Module, ModuleUsage
     public function __construct(Injector $dependencies)
     {
         $this->dependencies = $dependencies;
-        $this->cli = $dependencies->getInstance(HordeCli::class);
+        $this->cli = $dependencies->get(HordeCli::class);
         $this->output = $dependencies->createOutput($this->cli);
-        $this->_parser = $dependencies->getInstance(Parser::class);
+        $this->_parser = $dependencies->get(Parser::class);
         $this->_parser->allowInterspersedArgs = false;
     }
 
@@ -101,11 +101,11 @@ final class Update implements Module, ModuleUsage
         }
 
         $this->output->info('=> extract');
-        $extract = $this->dependencies->getInstance(Extract::class);
+        $extract = $this->dependencies->get(Extract::class);
         $extract->handle(array_merge(['extract'], $shared));
 
         $this->output->info('=> merge');
-        $merge = $this->dependencies->getInstance(Merge::class);
+        $merge = $this->dependencies->get(Merge::class);
         $merge->handle(array_merge(['merge', '--locale=' . $locale], $shared));
 
         return true;

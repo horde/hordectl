@@ -70,7 +70,7 @@ class GenerateTest extends TestCase
         $mockInjector = $this->createStub(Dependencies::class);
         $mockCli = $this->createStub(Cli::class);
 
-        $mockInjector->method('getInstance')
+        $mockInjector->method('get')
             ->willReturnCallback(function ($class) use ($mockCli) {
                 if ($class === Cli::class) {
                     return $mockCli;

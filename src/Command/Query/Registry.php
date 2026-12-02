@@ -57,7 +57,7 @@ class Registry implements Module, ModuleUsage
     public function __construct(Injector $dependencies)
     {
         $this->dependencies = $dependencies;
-        $this->cli = $dependencies->getInstance(HordeCli::class);
+        $this->cli = $dependencies->get(HordeCli::class);
         $this->output = $dependencies->createOutput($this->cli);
     }
 
@@ -99,7 +99,7 @@ class Registry implements Module, ModuleUsage
             // parent Query::handle() registers the writer under that
             // exact key, and the injector treats `::class` and the
             // leading-backslash form as separate cache slots.
-            $writer = $this->dependencies->getInstance('\Horde\Hordectl\YamlWriter');
+            $writer = $this->dependencies->get('\Horde\Hordectl\YamlWriter');
             $writer->addResource('builtin', 'registry', $slots);
 
             return true;

@@ -42,8 +42,8 @@ class Cli implements Module
     public function __construct(Injector $dependencies)
     {
         $this->dependencies = $dependencies;
-        $this->cli = $dependencies->getInstance(HordeCli::class);
-        $this->_parser = $dependencies->getInstance(Parser::class);
+        $this->cli = $dependencies->get(HordeCli::class);
+        $this->_parser = $dependencies->get(Parser::class);
         // We stop parsing after the first positional
         $this->_parser->allowInterspersedArgs = false;
         $prefix = '\Horde\Hordectl\Command';
@@ -95,14 +95,14 @@ class Cli implements Module
         $dependencies->setInstance('\Horde_Cli', $cli);
 
         // Setup the CLI Parser
-        $parser = $dependencies->getInstance(Parser::class);
+        $parser = $dependencies->get(Parser::class);
         $parser->allowInterspersedArgs = false;
 
         // Setup the modules system
         $modular = self::_prepareModular($dependencies);
 
         // Setup self as the root module
-        $CliModule = $dependencies->getInstance('\Horde\Hordectl\Cli');
+        $CliModule = $dependencies->get(self::class);
 
         array_shift($parameters['argv']);
         if (count($parameters['argv']) < 1) {
@@ -245,7 +245,7 @@ class Cli implements Module
                 'prefix' => '\Horde\Hordectl\Command\\',
                 'dependencies' => $dependencies,
             ],
-            'cli' => $dependencies->getInstance('\Horde_Cli'),
+            'cli' => $dependencies->get('\Horde_Cli'),
         ]);
         return $modular;
     }

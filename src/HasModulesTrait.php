@@ -51,7 +51,7 @@ trait HasModulesTrait
                 $class = preg_replace("/^(.*)\.php/", '\\1', $file->getFilename());
                 if (!in_array($class, $exclude)) {
                     $fullname = $prefix . '\\' . $class;
-                    $module = $dependencies->getInstance($fullname);
+                    $module = $dependencies->get($fullname);
                     $module->setParentModule($this);
                     $this->_modules[$fullname] = $module;
                 }

@@ -30,7 +30,7 @@ class AdminApiClientIntegrationTest extends TestCase
         try {
             $dependencies = new Dependencies(new Scope());
 
-            $client = $dependencies->getInstance(AdminApiClient::class);
+            $client = $dependencies->get(AdminApiClient::class);
 
             $this->assertInstanceOf(AdminApiClient::class, $client);
         } catch (Throwable $e) {

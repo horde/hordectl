@@ -45,7 +45,7 @@ trait ConfigureHelperTrait
         $target = null;
         if (isset($this->dependencies)) {
             try {
-                $targetOverride = $this->dependencies->getInstance('hordectl.target_override');
+                $targetOverride = $this->dependencies->get('hordectl.target_override');
                 if (!empty($targetOverride)) {
                     $target = $resolver->getTarget($config, $targetOverride);
                 }
