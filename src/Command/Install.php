@@ -670,9 +670,8 @@ class Install implements Module, ModuleUsage
      * Recursively delete a file or directory tree.
      *
      * Best-effort cleanup for the extract-then-move sequence in
-     * {@see extractArchive()}. Errors are swallowed because the goal
-     * is to avoid leaving debris under /tmp, not to guarantee the
-     * tree is gone.
+     * {@see extractArchive()}. Errors are swallowed to prioritize
+     * avoiding debris under /tmp over guaranteeing that the tree is gone.
      *
      * @param string $path Path to remove.
      */
