@@ -34,8 +34,8 @@ class All implements Module, ModuleUsage
         $this->dependencies = $dependencies;
         $this->cli = $dependencies->getInstance(HordeCli::class);
         $this->output = $dependencies->createOutput($this->cli);
-        $this->parser = $dependencies->getInstance(Parser::class);
-        $this->parser->allowInterspersedArgs = false;
+        $this->_parser = $dependencies->getInstance(Parser::class);
+        $this->_parser->allowInterspersedArgs = false;
     }
 
     public function handle(array $argv = [])

@@ -56,6 +56,8 @@ trait TargetCapabilityTrait
      *
      * @param ConfigManager|null $config Optional config for testing
      * @return Target Current target with filesystem capability
+     * @throws NoCurrentTargetException
+     * @throws TargetNotFoundException
      */
     protected function requireFilesystemCapability(?ConfigManager $config = null): Target
     {
@@ -66,8 +68,10 @@ trait TargetCapabilityTrait
                 "No active target configured.\n"
                 . "Run 'hordectl target list' to see available targets or 'hordectl target add' to create one."
             );
+            throw $e;
         } catch (TargetNotFoundException $e) {
             $this->cli->fatal($e->getMessage());
+            throw $e;
         }
 
         if (!$target->supportsFilesystemCommands()) {
@@ -97,6 +101,8 @@ trait TargetCapabilityTrait
      *
      * @param ConfigManager|null $config Optional config for testing
      * @return Target Current target with API capability
+     * @throws NoCurrentTargetException
+     * @throws TargetNotFoundException
      */
     protected function requireApiCapability(?ConfigManager $config = null): Target
     {
@@ -107,8 +113,10 @@ trait TargetCapabilityTrait
                 "No active target configured.\n"
                 . "Run 'hordectl target list' to see available targets or 'hordectl target add' to create one."
             );
+            throw $e;
         } catch (TargetNotFoundException $e) {
             $this->cli->fatal($e->getMessage());
+            throw $e;
         }
 
         if (!$target->supportsApiCommands()) {

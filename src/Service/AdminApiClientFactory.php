@@ -89,6 +89,7 @@ class AdminApiClientFactory
                 );
             }
 
+            /** @var array<string, mixed> $conf */
             $conf = [];
             require $confPath;
             $adminSecret = $conf['admin_api']['admin_secret'] ?? null;

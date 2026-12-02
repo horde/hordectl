@@ -34,10 +34,6 @@ dependencies:
       horde/yaml: ^3
       horde/group: ^3
       horde/phpconfigfile: ^1 || ^0
-  dev:
-    composer:
-      horde/test: ^3
-      phpunit/phpunit: ^12 || ^11 || ^9 || ^10.5
 vendor: horde
 ci-platform:
   '8.2':
