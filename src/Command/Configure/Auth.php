@@ -146,10 +146,12 @@ class Auth implements Module, ModuleUsage
             choices: null,
             default: $currentDriver
         );
-        $helper->setValue('auth.driver', $driver);
-
         // Check if driver changed
         $driverChanged = ($oldDriver !== $driver);
+        if ($driverChanged) {
+            $helper->setValue('auth.params', []);
+        }
+        $helper->setValue('auth.driver', $driver);
 
         // Driver-specific configuration
         if ($driver === 'sql') {
@@ -191,6 +193,9 @@ class Auth implements Module, ModuleUsage
         $this->cli->writeln();
 
         if (isset($opts->driver)) {
+            if ($helper->getValue('auth.driver') !== $opts->driver) {
+                $helper->setValue('auth.params', []);
+            }
             $helper->setValue('auth.driver', $opts->driver);
             $this->cli->writeln("  Driver: {$opts->driver}");
 
