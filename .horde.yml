@@ -34,6 +34,8 @@ dependencies:
       horde/yaml: ^3
       horde/group: ^3
       horde/phpconfigfile: ^1 || ^0
+      horde/composer: dev-FRAMEWORK_6_1
+      horde/version: dev-FRAMEWORK_6_1
 vendor: horde
 ci-platform:
   '8.2':

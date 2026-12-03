@@ -241,17 +241,12 @@ trait TranslationHelperTrait
 
     /**
      * Enumerates PHP source files under a package's tree that
-     * xgettext should scan. Skips vendor/, *.local.php, and
+     * xgettext should scan. Skips vendor/, *.local.php and
      * *.d/ configuration directories.
      *
      * Symbolic links are followed so packages installed as
      * composer symlinks (the typical Horde dev layout) are
      * traversed correctly.
-     *
-     * The /vendor/ filter is intentionally applied against the
-     * SUB-path (relative to the package root), so a package
-     * installed at <install>/vendor/horde/<name>/ is not
-     * short-circuited by the outer vendor segment.
      *
      * @return list<string>
      */

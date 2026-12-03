@@ -11,47 +11,29 @@ declare(strict_types=1);
 
 namespace Horde\Hordectl\Test\Command;
 
-use Horde\Hordectl\Command\Install;
+use Horde\Hordectl\Service\Release\BundleInstaller;
+use Horde\Hordectl\Service\Release\ProcessRunner;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use ReflectionClass;
-use ReflectionMethod;
 
 /**
- * Unit tests for {@see Install}'s archive-name prediction and the
+ * Unit tests for {@see BundleInstaller}'s archive name prediction and the
  * defensive single-top-level-directory discovery used by extractArchive().
  *
- * Both methods exercised here are pure functions (`getArchiveDirectoryName`
- * is purely arithmetic on strings; `findSingleTopLevelDirectory` reads but
- * does not modify the filesystem). Tests reach them via Reflection so the
- * Install command's constructor — which wires several services — does not
- * have to be built.
- *
- * Pins the fix for issue #13: a `v`-prefixed semver tag like `v1.1.1RC1`
- * downloads correctly but extracts into a directory whose name has the
- * leading `v` stripped (`bundle-1.1.1RC1`). The predictor must mirror
- * GitHub's rule, and the extraction must fall back to discovery when the
- * predictor disagrees with reality.
  */
-#[CoversClass(Install::class)]
+#[CoversClass(BundleInstaller::class)]
 class InstallArchiveDirectoryNameTest extends TestCase
 {
-    private ReflectionMethod $getArchiveDirectoryName;
-    private ReflectionMethod $findSingleTopLevelDirectory;
-    private Install $instance;
+    private BundleInstaller $instance;
 
-    /** Scratch directory created per-test for filesystem-touching cases. */
+    /** Scratch directory created fresh for each test for filesystem touching cases. */
     private ?string $tmpDir = null;
 
     protected function setUp(): void
     {
-        $ref = new ReflectionClass(Install::class);
-        $this->instance = $ref->newInstanceWithoutConstructor();
+        $this->instance = new BundleInstaller(new ProcessRunner());
 
-        $this->getArchiveDirectoryName = $ref->getMethod('getArchiveDirectoryName');
-
-        $this->findSingleTopLevelDirectory = $ref->getMethod('findSingleTopLevelDirectory');
     }
 
     protected function tearDown(): void
@@ -62,7 +44,7 @@ class InstallArchiveDirectoryNameTest extends TestCase
     }
 
     // ---------------------------------------------------------------
-    // getArchiveDirectoryName — the prediction layer (issue #13)
+    // getArchiveDirectoryName
     // ---------------------------------------------------------------
 
     #[Test]
@@ -71,7 +53,7 @@ class InstallArchiveDirectoryNameTest extends TestCase
         // The bundle's v1.1.1RC1 tag is the exact case from issue #13.
         self::assertSame(
             'bundle-1.1.1RC1',
-            $this->getArchiveDirectoryName->invoke($this->instance, 'bundle', 'v1.1.1RC1'),
+            $this->instance->getArchiveDirectoryName('bundle', 'v1.1.1RC1'),
         );
     }
 
@@ -80,15 +62,15 @@ class InstallArchiveDirectoryNameTest extends TestCase
     {
         self::assertSame(
             'bundle-2.0.0',
-            $this->getArchiveDirectoryName->invoke($this->instance, 'bundle', 'v2.0.0'),
+            $this->instance->getArchiveDirectoryName('bundle', 'v2.0.0'),
         );
         self::assertSame(
             'bundle-2.0.0-beta1',
-            $this->getArchiveDirectoryName->invoke($this->instance, 'bundle', 'v2.0.0-beta1'),
+            $this->instance->getArchiveDirectoryName('bundle', 'v2.0.0-beta1'),
         );
         self::assertSame(
             'bundle-10.5.0',
-            $this->getArchiveDirectoryName->invoke($this->instance, 'bundle', 'v10.5.0'),
+            $this->instance->getArchiveDirectoryName('bundle', 'v10.5.0'),
         );
     }
 
@@ -99,7 +81,7 @@ class InstallArchiveDirectoryNameTest extends TestCase
         // Those continue to work as before.
         self::assertSame(
             'bundle-1.0.3',
-            $this->getArchiveDirectoryName->invoke($this->instance, 'bundle', '1.0.3'),
+            $this->instance->getArchiveDirectoryName('bundle', '1.0.3'),
         );
     }
 
@@ -110,15 +92,15 @@ class InstallArchiveDirectoryNameTest extends TestCase
         // must NOT be stripped. GitHub does not strip them either.
         self::assertSame(
             'bundle-vendor',
-            $this->getArchiveDirectoryName->invoke($this->instance, 'bundle', 'vendor'),
+            $this->instance->getArchiveDirectoryName('bundle', 'vendor'),
         );
         self::assertSame(
             'bundle-vfoo',
-            $this->getArchiveDirectoryName->invoke($this->instance, 'bundle', 'vfoo'),
+            $this->instance->getArchiveDirectoryName('bundle', 'vfoo'),
         );
         self::assertSame(
             'bundle-v-something',
-            $this->getArchiveDirectoryName->invoke($this->instance, 'bundle', 'v-something'),
+            $this->instance->getArchiveDirectoryName('bundle', 'v-something'),
         );
     }
 
@@ -129,7 +111,7 @@ class InstallArchiveDirectoryNameTest extends TestCase
         // for refs/heads/feat/foo extracts to bundle-feat-foo/.
         self::assertSame(
             'bundle-feat-foo',
-            $this->getArchiveDirectoryName->invoke($this->instance, 'bundle', 'feat/foo'),
+            $this->instance->getArchiveDirectoryName('bundle', 'feat/foo'),
         );
     }
 
@@ -137,16 +119,15 @@ class InstallArchiveDirectoryNameTest extends TestCase
     public function testSlashSanitizationAndVStrippingCompose(): void
     {
         // A hypothetical v-prefixed branch name with a slash exercises
-        // both rules at once. (Unusual, but the regex applies AFTER
-        // slash replacement, so this is consistent.)
+        // both rules at once.
         self::assertSame(
             'bundle-1.0-rc',
-            $this->getArchiveDirectoryName->invoke($this->instance, 'bundle', 'v1.0/rc'),
+            $this->instance->getArchiveDirectoryName('bundle', 'v1.0/rc'),
         );
     }
 
     // ---------------------------------------------------------------
-    // findSingleTopLevelDirectory — the defensive discovery layer
+    // findSingleTopLevelDirectory
     // ---------------------------------------------------------------
 
     #[Test]
@@ -155,7 +136,7 @@ class InstallArchiveDirectoryNameTest extends TestCase
         $tmp = $this->makeTmpDir();
         mkdir($tmp . '/bundle-actually-1.2.3');
 
-        $result = $this->findSingleTopLevelDirectory->invoke($this->instance, $tmp);
+        $result = $this->instance->findSingleTopLevelDirectory($tmp);
 
         self::assertSame($tmp . '/bundle-actually-1.2.3', $result);
     }
@@ -165,7 +146,7 @@ class InstallArchiveDirectoryNameTest extends TestCase
     {
         $tmp = $this->makeTmpDir();
 
-        $result = $this->findSingleTopLevelDirectory->invoke($this->instance, $tmp);
+        $result = $this->instance->findSingleTopLevelDirectory($tmp);
 
         self::assertNull($result);
     }
@@ -173,12 +154,12 @@ class InstallArchiveDirectoryNameTest extends TestCase
     #[Test]
     public function testFindSingleTopLevelDirectoryReturnsNullForMultipleDirs(): void
     {
-        // Two top-level directories is ambiguous; we refuse to guess.
+        // Two top-level directories is ambiguous. No guessing.
         $tmp = $this->makeTmpDir();
         mkdir($tmp . '/a');
         mkdir($tmp . '/b');
 
-        $result = $this->findSingleTopLevelDirectory->invoke($this->instance, $tmp);
+        $result = $this->instance->findSingleTopLevelDirectory($tmp);
 
         self::assertNull($result);
     }
@@ -191,7 +172,7 @@ class InstallArchiveDirectoryNameTest extends TestCase
         mkdir($tmp . '/some-dir');
         file_put_contents($tmp . '/stray.txt', 'noise');
 
-        $result = $this->findSingleTopLevelDirectory->invoke($this->instance, $tmp);
+        $result = $this->instance->findSingleTopLevelDirectory($tmp);
 
         self::assertNull($result);
     }

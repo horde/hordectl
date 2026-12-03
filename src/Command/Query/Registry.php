@@ -87,18 +87,11 @@ class Registry implements Module, ModuleUsage
 
             // Feed the shared YamlWriter so `query registry` dumps
             // under the same apps/resources/items envelope as
-            // `query user`, `query apps`, and every other query
+            // `query user`, `query apps` and every other query
             // subcommand. `items` here holds a map (slot name to
-            // per-app registry) rather than the more common list of
-            // homogeneous rows. That's a small schema variance from
-            // the other resources, but it matches the natural shape
-            // the compiler produces and forcing a list wrapper would
-            // just add noise.
+            // per-app registry).
             //
-            // The leading-backslash string key is required — the
-            // parent Query::handle() registers the writer under that
-            // exact key, and the injector treats `::class` and the
-            // leading-backslash form as separate cache slots.
+            // The leading-backslash string key is required.
             $writer = $this->dependencies->get('\Horde\Hordectl\YamlWriter');
             $writer->addResource('builtin', 'registry', $slots);
 

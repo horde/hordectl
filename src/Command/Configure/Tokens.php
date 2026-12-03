@@ -27,7 +27,7 @@ use Horde\Cli\Cli as HordeCli;
  * Configure tokens system
  *
  * Provides interactive and command-line modes for configuring Horde tokens
- * backend. Tokens are used for authentication, API access, and temporary
+ * backend. Tokens are used for authentication, API access and temporary
  * secure storage.
  *
  * Usage:

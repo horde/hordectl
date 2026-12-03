@@ -21,6 +21,7 @@ class Dependencies extends Injector
     public function __construct($scope)
     {
         parent::__construct($scope);
+        $this->setInstance(self::class, $this);
         $this->setupCommonDependencies();
     }
 
@@ -31,8 +32,21 @@ class Dependencies extends Injector
      */
     public function setupCommonDependencies()
     {
-        // Setup AdminApiClient (lazy - only if HTTP classes available)
+        // Setup AdminApiClient (lazy: only if HTTP classes are available)
         $this->setupAdminApiClient();
+        $process = new Service\Release\ProcessRunner();
+        $this->setInstance(
+            Service\Release\ReleaseManager::class,
+            new Service\Release\ReleaseManager(
+                new Service\Release\BundleSource(
+                    new Curl(new ResponseFactory(), new StreamFactory(), new HttpClientOptions(['timeout' => 120])),
+                    new RequestFactory(),
+                    $process,
+                ),
+                new Service\Release\BundleInstaller($process),
+                new Service\Release\ComposerRunner($process),
+            )
+        );
 
         return $this;
     }
