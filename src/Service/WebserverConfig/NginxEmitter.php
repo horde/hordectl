@@ -22,8 +22,7 @@ namespace Horde\Hordectl\Service\WebserverConfig;
  *
  * Ordering matters in nginx location dispatch. The emitter puts
  * forbid blocks (specific paths) before the alias-based front-controller
- * fallback, and the fastcgi handler goes at server scope so it applies
- * across every included location block.
+ * fallback.
  */
 final class NginxEmitter
 {
@@ -81,16 +80,10 @@ final class NginxEmitter
         // apps the prefix path.
         $locationMatch = $app->isRootAnchored() ? '/' : $pathPrefix . '/';
         // Named location per app. `@` prevents nginx from treating it
-        // as a URI (no location rematch, no alias inheritance drama).
+        // as a URI.
         $rampageLoc = '@' . $this->namedLocationLabel($app) . '_rampage';
         // The front controller lives at a known absolute path so we
         // hardcode SCRIPT_FILENAME. nginx's alias + try_files
-        // URI-fallback interaction mangles $fastcgi_script_name on the
-        // internal-redirect subrequest, and $request_filename inside
-        // the redirected location doesn't help either (measured on
-        // Ubuntu 24.04 with nginx 1.24 against the horde/bundle web
-        // layout). The named location bypasses both by carrying the
-        // absolute filename directly.
         $frontControllerFile = $app->fileroot . '/' . $frontController;
 
         $header = $this->render->prerequisitesHeader('nginx', [
@@ -101,7 +94,7 @@ final class NginxEmitter
             'Limitations:',
             '  - Deep directory-index paths (e.g. /<app>/services/portal/)',
             '    are resolved to their index.php by the `if (-f ...)` rewrite',
-            '    in the app location, mirroring Apache\'s `DirectoryIndex`.',
+            '    in the app location.',
             '',
             'App: ' . $app->id,
             'Fileroot: ' . $app->fileroot,
@@ -114,7 +107,7 @@ final class NginxEmitter
 
         $body = $header;
         // Forbid blocks. For root-anchored apps the paths are top-level
-        // (`/lib/`); for subpath apps they carry the prefix.
+        // (`/lib/`). For subpath apps they carry the prefix.
         foreach ($this->render->forbiddenDirs as $sub) {
             if (!is_dir($app->fileroot . '/' . $sub)) {
                 continue;
@@ -127,8 +120,8 @@ final class NginxEmitter
         }
         $body .= "\n";
         $body .= sprintf("location %s {\n", $locationMatch);
-        // Root-anchored apps rely on the server-level `root` directive;
-        // subpath apps get their own `alias` here.
+        // Root-anchored apps rely on the server-level `root` directive.
+        // Subpath apps get their own `alias` here.
         if (!$app->isRootAnchored()) {
             $body .= "    alias " . $app->fileroot . "/;\n";
             // Subpath apps serve PHP from a nested handler. The outer
@@ -146,13 +139,11 @@ final class NginxEmitter
         }
         // DirectoryIndex-equivalent for deep paths (e.g.
         // /services/portal/). A `try_files $uri/index.php` fallback
-        // cannot serve these as PHP: a try_files file match is served
-        // inline in this location and never re-enters a `\.php$`
-        // handler, so nginx returns the raw source. Rewriting to the
-        // concrete index.php URI with `last` restarts location matching
-        // instead, letting the PHP handler claim it. The `-f` guard
-        // keeps genuine router paths falling through to the front
-        // controller.
+        // cannot serve these as PHP.
+        // A try_files file match is served inline in this location and never re-enters a `\.php$`
+        // handler. Rewriting to the concrete index.php URI with `last` restarts location matching
+        // instead. The PHP handler can claim it. The `-f` guard
+        // keeps genuine router paths falling through to the front controller.
         $body .= "    if (-f \$request_filename/index.php) {\n";
         $body .= "        rewrite ^ \$uri/index.php last;\n";
         $body .= "    }\n";

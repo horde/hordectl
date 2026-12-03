@@ -12,9 +12,8 @@ declare(strict_types=1);
 namespace Horde\Hordectl\Service\WebserverConfig;
 
 /**
- * One entry in an EmitPlan: a target path, its content, and whether
- * the file is operator-owned (sketch mode: write only if missing,
- * never overwrite).
+ * One entry in an EmitPlan: a target path, its content and
+ * Sketch mode: write only if missing
  */
 final class EmitEntry
 {

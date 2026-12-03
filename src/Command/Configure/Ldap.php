@@ -28,7 +28,7 @@ use Horde\Cli\Cli as HordeCli;
  * Configure LDAP connection and settings
  *
  * Provides interactive and command-line modes for configuring LDAP server
- * connections, authentication, and search settings. Supports connection
+ * connections, authentication and search settings. Supports connection
  * testing and bind authentication verification.
  *
  * Usage:
