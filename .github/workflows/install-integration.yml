@@ -566,7 +566,15 @@ jobs:
             printf '<?php echo "hordectl-frankenphp-ok";' | sudo tee "$PROBE" >/dev/null
             trap 'sudo rm -f "$PROBE"' EXIT
             test "$(curl -fsS http://localhost/.hordectl-frankenphp-probe.php)" = "hordectl-frankenphp-ok"
-            curl -fsSL --max-redirs 5 http://localhost/ | grep -qi "horde"
+            curl -sS -L --max-redirs 5 --max-time 30 \
+              --dump-header /tmp/frankenphp-homepage.headers \
+              --output /tmp/frankenphp-homepage.body \
+              --fail-with-body http://localhost/ || {
+                cat /tmp/frankenphp-homepage.headers
+                head -c 4000 /tmp/frankenphp-homepage.body
+                exit 1
+              }
+            grep -qi "horde" /tmp/frankenphp-homepage.body
             sudo rm -f "$PROBE"
             trap - EXIT
           fi
@@ -590,6 +598,12 @@ jobs:
             sudo cat /var/log/nginx/access.log 2>/dev/null || echo "no nginx access.log"
           else
             sudo cat /tmp/frankenphp.log 2>/dev/null || echo "no FrankenPHP log"
+            echo ""
+            echo "=== FrankenPHP PHP error log ==="
+            sudo cat /var/www/horde/var/log/php-error.log 2>/dev/null || echo "no FrankenPHP PHP error log"
+            echo ""
+            echo "=== FrankenPHP access log ==="
+            sudo tail -100 /var/www/horde/var/log/caddy-access.log 2>/dev/null || echo "no FrankenPHP access log"
           fi
           echo ""
           echo "=== Live HTTP probes (what the endpoint actually serves) ==="
