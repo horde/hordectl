@@ -655,7 +655,8 @@ jobs:
           sudo ls -la /var/www/horde/web/ 2>&1 | head -30 || echo "no /var/www/horde/web"
           echo ""
           echo "=== Horde Config ==="
-          sudo cat /var/www/horde/var/config/horde/conf.php || echo "No conf.php"
+          sudo sed -E "s/('(secret_key|admin_secret)'(\])?[[:space:]]*(=>|=)[[:space:]]*)'[^']*'/\1'(masked)'/g" \
+            /var/www/horde/var/config/horde/conf.php || echo "No conf.php"
           echo ""
           echo "=== Readiness curl payload (if captured) ==="
           sudo cat /tmp/info.json 2>/dev/null || echo "no /tmp/info.json"
