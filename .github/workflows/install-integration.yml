@@ -19,6 +19,8 @@ jobs:
     name: install-test (ubuntu26.04-php8.6-mysql-${{ matrix.webserver }}-${{ matrix.framework }})
     runs-on: ubuntu-26.04
     timeout-minutes: 20
+    permissions:
+      contents: read
 
     steps:
       - name: Checkout repository
@@ -55,10 +57,10 @@ jobs:
           if [ "${{ matrix.webserver }}" != "frankenphp" ]; then
             sudo apt install -y "${{ matrix.webserver }}"
           else
-            # Install FrankenPHP natively. This lane deliberately does not
-            # use Docker or PHP-FPM. The installer picks the location itself
+            # Install FrankenPHP natively. This lane does not
+            # use Docker or PHP-FPM by design. The installer picks the location itself
             # (/usr/bin/frankenphp for the package install, /usr/local/bin
-            # for the standalone binary), so later steps resolve it via PATH.
+            # for the standalone binary) and later steps resolve it via PATH.
             curl -fsSL https://frankenphp.dev/install.sh | sudo sh
             # On apt systems install.sh only provides the base binary with a
             # minimal PHP runtime. Horde's extensions are separate packages.
@@ -126,18 +128,41 @@ jobs:
           composer install --no-dev --no-interaction --prefer-dist
 
       - name: Run hordectl install
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -ex
 
           # Run install as root to avoid permission issues
-          sudo ./bin/hordectl install \
+          sudo --preserve-env=GITHUB_TOKEN ./bin/hordectl install \
             --install-dir=/var/www/horde \
             --bundle-version=${{ matrix.framework }} \
             --stability=dev
 
+          sudo php -r '
+            $c = json_decode(file_get_contents("/var/www/horde/composer.json"), true, 512, JSON_THROW_ON_ERROR);
+            $p = $c["extra"]["hordectl"] ?? [];
+            if (($p["strategy"] ?? null) !== $argv[1] || ($p["minimum-stability"] ?? null) !== "dev") {
+                throw new RuntimeException("Installed release policy was not persisted");
+            }
+          ' "${{ matrix.framework }}"
+
+          # Verify pinned installations reject updates without an explicit
+          # release selector.
+          sudo --preserve-env=GITHUB_TOKEN ./bin/hordectl update
+          sudo ./bin/hordectl pin
+          if sudo --preserve-env=GITHUB_TOKEN ./bin/hordectl update > /tmp/hordectl-pinned-update.log 2>&1; then
+            echo "Update without an explicit release selector unexpectedly succeeded"
+            exit 1
+          fi
+          ## This check depends on exact wording of the update command's output.
+          grep -Fq 'No update was performed.' /tmp/hordectl-pinned-update.log
+          sudo --preserve-env=GITHUB_TOKEN ./bin/hordectl update --bundle-version=${{ matrix.framework }}
+          sudo ./bin/hordectl pin
+
           # Set ownership and permissions for the web server. The
           # exact user is the same on Ubuntu 24.04 for apache2 and
-          # nginx (both www-data), so no matrix branch needed here.
+          # nginx (both www-data).
           sudo chown -R www-data:www-data /var/www/horde
           sudo chmod -R 755 /var/www/horde
 
@@ -358,7 +383,7 @@ jobs:
           set -ex
 
           # Locate the target config file. `sudo` under GitHub Actions
-          # preserves $HOME from the invoking user by default, so the
+          # preserves $HOME from the invoking user by default. The
           # file may land under /home/runner/ rather than /root/.
           # Check both.
           CONFIG=""
@@ -433,7 +458,7 @@ jobs:
           set -ex
 
           # Each of these queries goes through the admin API (Bearer
-          # auth). Failure here means the API endpoint, auth, or the
+          # auth). Failure here means the API endpoint, auth or the
           # command's request wiring is broken.
           echo "--- query apps ---"
           sudo ./bin/hordectl query apps | head -30
@@ -447,7 +472,7 @@ jobs:
           echo "--- query group ---"
           sudo ./bin/hordectl query group | head -20 || echo "no groups yet"
 
-          echo "✅ Admin API round-trips succeeded"
+          echo "✅ Admin API roundtrips succeeded"
 
       - name: Run subsystem tests
         run: |
@@ -551,30 +576,27 @@ jobs:
           set -ex
 
           # Every runtime serves http://localhost/. This raw transport
-          # smoke complements the admin API round-trip proven earlier.
-          curl -f http://localhost/ || exit 1
+          # smoke complements the admin API roundtrip proven earlier.
+          curl -sS -L --max-redirs 5 --max-time 30 \
+            --dump-header /tmp/hordectl-homepage.headers \
+            --output /tmp/hordectl-homepage.html \
+            --fail-with-body http://localhost/ || {
+              cat /tmp/hordectl-homepage.headers
+              head -c 4000 /tmp/hordectl-homepage.html
+              exit 1
+            }
 
           # Check for Horde in response
-          curl -s http://localhost/ | grep -i "horde" || echo "⚠️  Horde string not found in response"
+          grep -qi "horde" /tmp/hordectl-homepage.html
 
           if [ "${{ matrix.webserver }}" = "frankenphp" ]; then
             # A 200 response is not enough: an unmatched Caddy host route can
             # serve PHP source as an empty/static response. Verify that
-            # FrankenPHP actually executes a PHP script and that the bundle
-            # root follows its application redirect to rendered HTML.
+            # FrankenPHP actually executes a PHP script.
             PROBE=/var/www/horde/web/.hordectl-frankenphp-probe.php
             printf '<?php echo "hordectl-frankenphp-ok";' | sudo tee "$PROBE" >/dev/null
             trap 'sudo rm -f "$PROBE"' EXIT
             test "$(curl -fsS http://localhost/.hordectl-frankenphp-probe.php)" = "hordectl-frankenphp-ok"
-            curl -sS -L --max-redirs 5 --max-time 30 \
-              --dump-header /tmp/frankenphp-homepage.headers \
-              --output /tmp/frankenphp-homepage.body \
-              --fail-with-body http://localhost/ || {
-                cat /tmp/frankenphp-homepage.headers
-                head -c 4000 /tmp/frankenphp-homepage.body
-                exit 1
-              }
-            grep -qi "horde" /tmp/frankenphp-homepage.body
             sudo rm -f "$PROBE"
             trap - EXIT
           fi
@@ -609,9 +631,7 @@ jobs:
           echo "=== Live HTTP probes (what the endpoint actually serves) ==="
           # These probes run at diagnostic time, so they reveal exactly
           # what the webserver responds with when a step above claimed
-          # the endpoint wasn't ready. Each dumps headers plus a
-          # response body preview so subpath vs root routing bugs and
-          # PHP 500s are equally easy to spot.
+          # the endpoint wasn't ready. Each dumps headers plus a response body preview.
           for probe in \
             'http://localhost/' \
             'http://localhost/horde/' \
@@ -647,8 +667,7 @@ jobs:
           # php-fpm's "Primary script unknown" errors usually mean the
           # SCRIPT_FILENAME nginx or Apache computed doesn't exist on
           # disk (or www-data can't read it). Both flavors resolve
-          # /horde/rampage.php against /var/www/horde/web/, so listing
-          # that directory shows exactly what the webserver would find.
+          # /horde/rampage.php against /var/www/horde/web/
           sudo ls -la /var/www/horde/web/horde/ 2>&1 | head -20 || echo "no /var/www/horde/web/horde"
           echo ""
           echo "=== Filesystem: what does /var/www/horde/web/ look like? ==="
