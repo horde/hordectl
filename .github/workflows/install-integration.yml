@@ -60,11 +60,24 @@ jobs:
             # (/usr/bin/frankenphp for the package install, /usr/local/bin
             # for the standalone binary), so later steps resolve it via PATH.
             curl -fsSL https://frankenphp.dev/install.sh | sudo sh
+            # On apt systems install.sh only provides the base binary with a
+            # minimal PHP runtime. Horde's extensions are separate packages.
+            if dpkg -s frankenphp >/dev/null 2>&1; then
+              sudo apt-get install -y \
+                php-zts-gettext \
+                php-zts-intl \
+                php-zts-gd \
+                php-zts-bcmath \
+                php-zts-zip \
+                php-zts-mysqli \
+                php-zts-pdo-mysql
+            fi
             # The package may enable a systemd unit; this lane runs its own
             # instance with the generated Caddyfile.
             sudo systemctl disable --now frankenphp.service 2>/dev/null || true
             command -v frankenphp
             frankenphp version
+            OPENSSL_CONF=/dev/null frankenphp php-cli -m || true
           fi
 
           # Verify installations
