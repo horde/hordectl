@@ -7,8 +7,7 @@ on:
 
 jobs:
   install-test:
-    # Matrix runs the same install lane with apache2, nginx and
-    # FrankenPHP classic mode. Shared steps first.
+    # Run each framework branch with apache2, nginx and FrankenPHP classic mode.
     #
     # per-webserver steps are dependent on `matrix.webserver`. See doc/INSTALL_HORDE.md for the
     # human-facing walkthrough this workflow automates.
@@ -16,7 +15,8 @@ jobs:
       fail-fast: false
       matrix:
         webserver: [apache2, nginx, frankenphp]
-    name: install-test (ubuntu26.04-php8.6-mysql-${{ matrix.webserver }})
+        framework: [FRAMEWORK_6_0, FRAMEWORK_6_1]
+    name: install-test (ubuntu26.04-php8.6-mysql-${{ matrix.webserver }}-${{ matrix.framework }})
     runs-on: ubuntu-26.04
     timeout-minutes: 20
 
@@ -130,7 +130,10 @@ jobs:
           set -ex
 
           # Run install as root to avoid permission issues
-          sudo ./bin/hordectl install --install-dir=/var/www/horde --stability=dev
+          sudo ./bin/hordectl install \
+            --install-dir=/var/www/horde \
+            --bundle-version=${{ matrix.framework }} \
+            --stability=dev
 
           # Set ownership and permissions for the web server. The
           # exact user is the same on Ubuntu 24.04 for apache2 and
