@@ -13,7 +13,7 @@ authors:
     active: true
     role: lead
 version:
-  release: 1.2.0-alpha
+  release: 1.2.0-alpha2
   api: 1.0.0alpha1
 state:
   release: alpha
@@ -39,65 +39,30 @@ dependencies:
 vendor: horde
 ci-platform:
   '8.2':
-    - php: ^8
+    - php: ^8.2
     - composer-plugin-api: ^2.2.0
     - ext-ctype
     - ext-dom
-    - ext-json
-    - ext-libxml
-    - ext-mbstring
-    - ext-phar
-    - ext-tokenizer
-    - ext-xml
-    - ext-xmlwriter
   '8.3':
-    - php: ^8
+    - php: ^8.3
     - composer-plugin-api: ^2.2.0
     - ext-ctype
     - ext-dom
-    - ext-json
-    - ext-libxml
-    - ext-mbstring
-    - ext-phar
-    - ext-tokenizer
-    - ext-xml
-    - ext-xmlwriter
   '8.4':
-    - php: ^8
+    - php: ^8.4
     - composer-plugin-api: ^2.2.0
     - ext-ctype
     - ext-dom
-    - ext-json
-    - ext-libxml
-    - ext-mbstring
-    - ext-phar
-    - ext-tokenizer
-    - ext-xml
-    - ext-xmlwriter
   '8.5':
-    - php: ^8
+    - php: ^8.5
     - composer-plugin-api: ^2.2.0
     - ext-ctype
     - ext-dom
-    - ext-json
-    - ext-libxml
-    - ext-mbstring
-    - ext-phar
-    - ext-tokenizer
-    - ext-xml
-    - ext-xmlwriter
   '8.6':
-    - php: ^8
+    - php: ^8.6
     - composer-plugin-api: ^2.2.0
     - ext-ctype
     - ext-dom
-    - ext-json
-    - ext-libxml
-    - ext-mbstring
-    - ext-phar
-    - ext-tokenizer
-    - ext-xml
-    - ext-xmlwriter
 ci-platform-flags:
   needs_installer_plugin: true
 keywords:
