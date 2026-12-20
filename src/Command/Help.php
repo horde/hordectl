@@ -83,7 +83,7 @@ class Help implements Module, ModuleUsage
         $descriptions = $this->getCommandDescriptions();
 
         foreach ($descriptions as $name => $description) {
-            $this->cli->writeln('  ' . str_pad($name, 15) . $description);
+            $this->cli->writeln('  ' . str_pad($name, 15) . ' ' . $description);
         }
 
         $this->cli->writeln();
@@ -116,7 +116,7 @@ class Help implements Module, ModuleUsage
     protected function showCommandHelp(string $commandName): void
     {
         // Try to load the command module
-        $className = 'Horde\\Hordectl\\Command\\' . ucfirst($commandName);
+        $className = $this->resolveCommandClass($commandName);
 
         if (!class_exists($className)) {
             $this->output->error(sprintf('Unknown command: %s', $commandName));
@@ -235,7 +235,7 @@ class Help implements Module, ModuleUsage
     protected function showSubcommandHelp(string $commandName, string $subcommandName): void
     {
         // Try to load the parent command
-        $className = 'Horde\\Hordectl\\Command\\' . ucfirst($commandName);
+        $className = $this->resolveCommandClass($commandName);
 
         if (!class_exists($className)) {
             $this->output->error(sprintf('Unknown command: %s', $commandName));
@@ -319,9 +319,19 @@ class Help implements Module, ModuleUsage
             'test' => 'Test Horde subsystems (db, cache, session, logger, auth, jwt, all)',
             'version' => 'Show version information',
             'secret' => 'Manage API secrets (generate, show)',
+            'webserver-config' => 'Generate webserver configuration from the Horde registry',
         ];
         ksort($commands);
         return $commands;
+    }
+
+    private function resolveCommandClass(string $commandName): string
+    {
+        $classes = [
+            'webserver-config' => 'WebserverConfig',
+        ];
+        $class = $classes[$commandName] ?? ucfirst($commandName);
+        return 'Horde\\Hordectl\\Command\\' . $class;
     }
 
     /**
