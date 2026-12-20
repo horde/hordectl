@@ -307,7 +307,7 @@ class Help implements Module, ModuleUsage
      */
     protected function getCommandDescriptions(): array
     {
-        return [
+        $commands = [
             'help' => 'Show this help message',
             'target' => 'Manage multi-target configuration (current, list, use, add, etc.)',
             'create' => 'Create resources interactively (user, group)',
@@ -320,6 +320,8 @@ class Help implements Module, ModuleUsage
             'version' => 'Show version information',
             'secret' => 'Manage API secrets (generate, show)',
         ];
+        ksort($commands);
+        return $commands;
     }
 
     /**

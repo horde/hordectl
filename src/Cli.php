@@ -15,7 +15,6 @@ use Horde\Injector\Injector;
 use Horde\Injector\TopLevel;
 use Horde_Cli_Modular as Cli_Modular;
 use Horde\Cli\Modular\Module;
-use Horde\Util\HordeString;
 
 /**
  * Hordectl CLI Root Module
@@ -106,14 +105,7 @@ class Cli implements Module
 
         array_shift($parameters['argv']);
         if (count($parameters['argv']) < 1) {
-            if ($CliModule->isRootModule()) {
-                $cli->writeln($CliModule->getTitle() . " is the root module");
-            }
-            // preliminary index of commands
-            $cli->writeln("Found Modules:");
-            foreach ($CliModule->listModules() as $module) {
-                $cli->writeln(HordeString::lower($module->getTitle()));
-            }
+            $CliModule->showUsage();
             return 0;
         }
 
@@ -178,6 +170,9 @@ class Cli implements Module
                 $name = strtolower($module->getTitle());
             } else {
                 $name = strtolower(basename(str_replace('\\', '/', $class)));
+            }
+            if ($name === 'config') {
+                continue;
             }
             $commands[$name] = $this->getModuleDescription($name);
         }

@@ -67,7 +67,16 @@ trait HasModulesTrait
      */
     public function listModules()
     {
-        return $this->_modules;
+        $modules = $this->_modules;
+        uasort(
+            $modules,
+            static function (object $left, object $right): int {
+                $leftName = method_exists($left, 'getTitle') ? $left->getTitle() : $left::class;
+                $rightName = method_exists($right, 'getTitle') ? $right->getTitle() : $right::class;
+                return strcasecmp($leftName, $rightName);
+            }
+        );
+        return $modules;
     }
 
     public function getIterator()
