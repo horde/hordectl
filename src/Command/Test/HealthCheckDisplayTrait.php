@@ -39,6 +39,9 @@ trait HealthCheckDisplayTrait
         if ($result->isOk()) {
             $this->output->ok('Status: OK');
             $this->output->info('Message: ' . $result->message);
+        } elseif ($result->isNotConfigured()) {
+            $this->output->info('Status: NOT CONFIGURED');
+            $this->output->info('Message: ' . $result->message);
         } elseif ($result->isWarning()) {
             $this->output->warn('Status: WARNING');
             $this->output->warn('Message: ' . $result->message);

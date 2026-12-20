@@ -86,6 +86,8 @@ class All implements Module, ModuleUsage
 
                     if ($result->isOk()) {
                         $this->output->info('  Status: OK');
+                    } elseif ($result->isNotConfigured()) {
+                        $this->output->info('  Status: NOT CONFIGURED');
                     } elseif ($result->isWarning()) {
                         $this->output->warn('  Status: WARNING');
                     } else {
