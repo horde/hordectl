@@ -68,6 +68,14 @@ class HealthCheckResult
     }
 
     /**
+     * Check if the subsystem is intentionally not configured.
+     */
+    public function isNotConfigured(): bool
+    {
+        return $this->status === 'not_configured';
+    }
+
+    /**
      * Check if health check failed
      *
      * @return bool
