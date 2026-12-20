@@ -83,6 +83,8 @@ class Cli implements Module
     // Setup a Horde_Cli_Modular, a Parser, setup self as root module
     public static function main(array $parameters = []): int
     {
+        self::ensureAccessibleWorkingDirectory();
+
         // Use modern Horde\Cli\Cli
         // NOTE: pager => false because pagers buffer output and break interactive prompts
         $cli = new HordeCli(['pager' => false]);
@@ -125,6 +127,20 @@ class Cli implements Module
             // Error already displayed by module
             return 1;
         }
+    }
+
+    private static function ensureAccessibleWorkingDirectory(): void
+    {
+        $cwd = getcwd();
+        if ($cwd !== false && is_dir($cwd) && is_readable($cwd)) {
+            return;
+        }
+
+        $fallback = getenv('HOME');
+        if (!is_string($fallback) || !is_dir($fallback) || !is_readable($fallback)) {
+            $fallback = '/tmp';
+        }
+        @chdir($fallback);
     }
 
     public function handle(array $argv = []): bool
@@ -210,6 +226,7 @@ class Cli implements Module
             'secret' => 'Manage admin_secret for REST API authentication',
             'test' => 'Test Horde subsystems (db, cache, session, logger, auth, jwt)',
             'version' => 'Display version information',
+            'webserver-config' => 'Generate webserver configuration from the Horde registry',
         ];
 
         return $descriptions[$name] ?? '';
