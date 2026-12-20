@@ -1,4 +1,16 @@
 ---
+1.2.0-alpha3:
+  api: 1.2.0-alpha3
+  state:
+    release: alpha
+    api: alpha
+  date: 2026-12-20
+  license:
+    identifier: LGPL-2.1-only
+    uri: https://spdx.org/licenses/LGPL-2.1-only.html
+  notes: |-
+    feat: Amend the configure command for arbitrary app config edits.
+    feat: On a bare hordectl call offer the basic help rather than an unsorted list of modules.
 1.2.0-alpha2:
   api: 1.2.0-alpha2
   state:
