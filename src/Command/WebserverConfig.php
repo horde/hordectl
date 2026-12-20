@@ -24,14 +24,12 @@ use Horde\Injector\Injector;
  * `hordectl webserver-config` top-level dispatcher.
  *
  * Emits webserver configuration derived from the target's registry.
- * Sub-flavors:
- *   - htaccess       (regenerates registry-aware .htaccess files)
+ *   Flavors:
+ *   - htaccess       (Apache .htaccess files)
  *   - apache-vhost   (Apache VirtualHost blocks)
  *   - nginx          (nginx server blocks)
- *   - frankenphp     (FrankenPHP classic-mode Caddyfiles)
+ *   - frankenphp     (FrankenPHP classic mode Caddyfiles)
  *
- * Design and rationale live in
- * ~/php/horde-development/tools/hordectl/hordectl-webserver-config-plan-2026-07-08.md
  */
 class WebserverConfig implements Module, ModuleUsage
 {
@@ -71,6 +69,24 @@ class WebserverConfig implements Module, ModuleUsage
         return [];
     }
 
+    /** @return list<string> */
+    public function getUsageDescription(): array
+    {
+        return [
+            'Usage: hordectl webserver-config FLAVOR [OPTIONS]',
+            '',
+            'Generate webserver configuration from a Horde registry.',
+            '',
+            'Flavors:',
+            '  htaccess       Apache .htaccess files',
+            '  apache-vhost   Apache VirtualHost blocks',
+            '  nginx          nginx server blocks',
+            '  frankenphp     FrankenPHP classic mode Caddyfiles',
+            '',
+            'Run "hordectl help webserver-config FLAVOR" for flavor-specific help.',
+        ];
+    }
+
     public function handle(array $argv = []): bool
     {
         if (count($argv) < 1) {
@@ -108,7 +124,7 @@ class WebserverConfig implements Module, ModuleUsage
         $this->cli->writeln();
         $this->cli->writeln('Generate webserver configuration from a Horde registry.');
         $this->cli->writeln();
-        $this->cli->writeln($this->cli->yellow('Note: This is a CI-first fringe feature. Every generated file'));
+        $this->cli->writeln($this->cli->yellow('Note: This is a primarily a CI feature. Every generated file'));
         $this->cli->writeln($this->cli->yellow('carries Prerequisites/Limitations headers. Read them before'));
         $this->cli->writeln($this->cli->yellow('dropping files into a production webserver.'));
         $this->cli->writeln();
@@ -128,11 +144,11 @@ class WebserverConfig implements Module, ModuleUsage
         $this->cli->writeln('  2. --registry-in=-  Read a YAML registry payload from stdin');
         $this->cli->writeln('                      (the same shape `query registry` emits).');
         $this->cli->writeln('  3. --root-bundle-path=<path> (+ optional --default-url and');
-        $this->cli->writeln('     --app-webroots) synthesizes from the vanilla Horde 6 bundle');
+        $this->cli->writeln('     --app-webroots) derives configuration from the vanilla Horde 6 bundle');
         $this->cli->writeln('     layout. Use this for bootstrap ahead of a running registry.');
         $this->cli->writeln();
         $this->cli->writeln('CLI overrides layered on top of tiers 1 and 2:');
-        $this->cli->writeln('  --app-webroots=id|url,...   Replace per-app webroots');
+        $this->cli->writeln('  --app-webroots=id|url,...   Replace one or multiple app webroots');
         $this->cli->writeln('  --default-url=<url>         Promote relative webroots to <url>/<path>');
         $this->cli->writeln();
     }
@@ -140,10 +156,10 @@ class WebserverConfig implements Module, ModuleUsage
     private function describeFlavor(string $name): string
     {
         return match ($name) {
-            'htaccess' => 'Registry-aware .htaccess files under each fileroot',
+            'htaccess' => 'Apache .htaccess files under each fileroot',
             'apache-vhost' => 'Apache VirtualHost blocks under var/webserver/apache-vhost/',
             'nginx' => 'nginx server blocks under var/webserver/nginx/',
-            'frankenphp' => 'FrankenPHP classic-mode Caddyfiles under var/webserver/frankenphp/',
+            'frankenphp' => 'FrankenPHP classic mode Caddyfiles under var/webserver/frankenphp/',
             default => '',
         };
     }
