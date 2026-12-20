@@ -14,6 +14,7 @@ namespace Horde\Hordectl\Command;
 use Horde\Cli\Modular\Module;
 use Horde\Cli\Modular\ModuleUsage;
 use Horde\Hordectl\ConfigManager;
+use Horde\Hordectl\ConfigHelper;
 use Horde\Hordectl\HordectlModuleTrait as ModuleTrait;
 use Horde\Hordectl\Output;
 use Horde\Hordectl\McpClientTrait;
@@ -81,6 +82,22 @@ class Activate implements Module, ModuleUsage
                 [
                     'action' => 'store_true',
                     'help' => 'Activate through the target admin MCP API (implied by --app)',
+                ]
+            ),
+            new \Horde\Argv\Option(
+                '--server-name',
+                [
+                    'action' => 'store',
+                    'type' => 'string',
+                    'help' => 'Server hostname to write to the Horde configuration',
+                ]
+            ),
+            new \Horde\Argv\Option(
+                '--cookie-domain',
+                [
+                    'action' => 'store',
+                    'type' => 'string',
+                    'help' => 'Cookie domain to write to the Horde configuration',
                 ]
             ),
         ];
@@ -173,6 +190,21 @@ class Activate implements Module, ModuleUsage
                     $this->cli->writeln('You may need to run it manually:');
                     $this->cli->writeln("  cd $installDir && composer horde:reconfigure");
                 }
+
+                $serverName = $opts->server_name ?? $this->endpointHost($target->endpoint);
+                $cookieDomain = $opts->cookie_domain
+                    ?? (is_string($serverName) && str_contains($serverName, '.') ? $serverName : '');
+                if ($serverName !== null || $opts->cookie_domain !== null) {
+                    $config = new ConfigHelper('horde', $installDir);
+                    if ($serverName !== null) {
+                        $config->setValue('server.name', $serverName);
+                    }
+                    if ($opts->cookie_domain !== null || $serverName !== null) {
+                        $config->setValue('cookie.domain', $cookieDomain);
+                    }
+                    $config->save();
+                    $this->output->ok('Server and cookie configuration applied');
+                }
             } else {
                 $this->output->warn('Composer not found');
                 $this->cli->writeln('Configuration created but not linked to vendor directories.');
@@ -191,7 +223,8 @@ class Activate implements Module, ModuleUsage
             $this->cli->writeln('     hordectl configure database');
             $this->cli->writeln();
             $this->cli->writeln('  2. Configure session handler:');
-            $this->cli->writeln('     hordectl configure session');
+            $this->cli->writeln('     hordectl configure sessionhandler');
+            $this->cli->writeln('     Set the cookie domain for the deployment host.');
             $this->cli->writeln();
             $this->cli->writeln('  3. Run database migrations:');
             $this->cli->writeln('     ./vendor/bin/horde-db-migrate');
@@ -217,9 +250,18 @@ class Activate implements Module, ModuleUsage
         return true;
     }
 
+    private function endpointHost(?string $endpoint): ?string
+    {
+        if ($endpoint === null || $endpoint === '') {
+            return null;
+        }
+        $host = parse_url($endpoint, PHP_URL_HOST);
+        return is_string($host) && $host !== '' ? $host : null;
+    }
+
     public function getUsage(): string
     {
-        return 'activate [--app=APP] [--force] [--mcp]
+        return 'activate [--app=APP] [--force] [--mcp] [--server-name=HOST] [--cookie-domain=DOMAIN]
 
 Activate a Horde installation or application configuration.
 
@@ -239,6 +281,12 @@ OPTIONS
 
     --mcp
         Use the target admin MCP API instead of local filesystem access
+
+    --server-name=HOST
+        Set the server hostname in the generated Horde configuration
+
+    --cookie-domain=DOMAIN
+        Set the session cookie domain in the generated Horde configuration
 
 EXAMPLES
     # Activate fresh installation
