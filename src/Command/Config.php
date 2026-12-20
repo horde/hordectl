@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Horde\Hordectl\Command;
 
+use Horde\Yaml\Yaml;
 use Horde\Cli\Cli as HordeCli;
 use Horde\Cli\Modular\Module;
 use Horde\Cli\Modular\ModuleUsage;
@@ -79,17 +80,19 @@ final class Config implements Module, ModuleUsage
                 'get' => $client->callToolValue("{$app}.config.get"),
                 'schema' => $client->callToolValue("{$app}.configschema.get"),
                 'validate' => $client->callToolValue("{$app}.config.validate", [
-                    'config' => $this->readJsonFile($options['file'] ?? null),
+                    'config' => $this->readStructuredFile($options['file'] ?? null),
                 ]),
                 'set' => $client->callToolValue("{$app}.config.patch", [
                     'operations' => [[
                         'op' => $options['op'] ?? 'replace',
                         'path' => $this->required($argv, 0, 'path'),
-                        'value' => $this->decodeValue($this->required($argv, 1, 'value')),
+                        'value' => isset($options['file'])
+                            ? $this->readStructuredFile($options['file'])
+                            : $this->decodeValue($this->required($argv, 1, 'value')),
                     ]],
                 ]),
                 'apply', 'patch' => $client->callToolValue("{$app}.config.patch", [
-                    'operations' => $this->readJsonFile($options['file'] ?? null),
+                    'operations' => $this->readStructuredFile($options['file'] ?? null),
                 ]),
                 'activate' => $client->callToolValue('horde.config.activate', [
                     'app' => $app,
@@ -143,18 +146,21 @@ final class Config implements Module, ModuleUsage
     }
 
     /** @return array<mixed> */
-    private function readJsonFile(?string $path): array
+    private function readStructuredFile(?string $path): array
     {
         if ($path === null || $path === '') {
-            throw new RuntimeException('Use --file=FILE for JSON input.');
+            throw new RuntimeException('Use --file=FILE for JSON or YAML input.');
         }
         $content = file_get_contents($path);
         if ($content === false) {
-            throw new RuntimeException("Unable to read JSON file: {$path}");
+            throw new RuntimeException("Unable to read configuration file: {$path}");
         }
-        $value = json_decode($content, true);
+        $extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+        $value = in_array($extension, ['yaml', 'yml'], true)
+            ? Yaml::loadFile($path)
+            : json_decode($content, true);
         if (!is_array($value)) {
-            throw new RuntimeException("JSON file must contain an object or array: {$path}");
+            throw new RuntimeException("Configuration file must contain an object or array: {$path}");
         }
         return $value;
     }
@@ -165,9 +171,10 @@ final class Config implements Module, ModuleUsage
         $this->cli->writeln('       hordectl config ...         (alias)');
         $this->cli->writeln('  get --app APP                   Read configuration');
         $this->cli->writeln('  schema --app APP                Read configuration schema');
-        $this->cli->writeln('  validate --app APP --file FILE  Validate JSON configuration');
+        $this->cli->writeln('  validate --app APP --file FILE  Validate JSON or YAML configuration');
         $this->cli->writeln('  set PATH VALUE --app APP        Set one JSON Pointer path');
-        $this->cli->writeln('  apply --app APP --file FILE      Apply JSON Patch operations');
+        $this->cli->writeln('  set PATH --file FILE --app APP  Set a complete JSON/YAML tree');
+        $this->cli->writeln('  apply --app APP --file FILE      Apply JSON/YAML Patch operations');
         $this->cli->writeln('  activate --app APP [--force]    Activate application configuration');
         $this->cli->writeln('  --app APP                       Application name (default: horde)');
         $this->cli->writeln('  --op add|replace|remove         Operation for set (default: replace)');

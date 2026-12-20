@@ -143,9 +143,9 @@ class Configure implements Module, ModuleUsage
         $this->cli->writeln('Schema-driven configuration (MCP):');
         $this->cli->writeln('  get --app APP                   Read the current configuration');
         $this->cli->writeln('  schema --app APP                Read the configuration schema');
-        $this->cli->writeln('  validate --app APP --file FILE  Validate JSON configuration');
+        $this->cli->writeln('  validate --app APP --file FILE  Validate JSON or YAML configuration');
         $this->cli->writeln('  set PATH VALUE --app APP        Set one JSON Pointer path');
-        $this->cli->writeln('  apply --app APP --file FILE     Apply JSON Patch operations');
+        $this->cli->writeln('  apply --app APP --file FILE     Apply JSON/YAML Patch operations');
         $this->cli->writeln('  patch --app APP --file FILE     Alias for apply');
         $this->cli->writeln('  activate --app APP [--force]    Activate application configuration');
         $this->cli->writeln('  --app APP                       Application name (default: horde)');
@@ -185,6 +185,7 @@ class Configure implements Module, ModuleUsage
             '  schema --app APP                Read the configuration schema',
             '  validate --app APP --file FILE  Validate JSON configuration',
             '  set PATH VALUE --app APP        Set one JSON Pointer path',
+            '  set PATH --file FILE --app APP  Set a complete JSON/YAML tree',
             '  apply --app APP --file FILE     Apply JSON Patch operations',
             '  patch --app APP --file FILE     Alias for apply',
             '  activate --app APP [--force]    Activate application configuration',
