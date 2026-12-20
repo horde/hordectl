@@ -17,6 +17,8 @@ use Horde\Hordectl\HordectlModuleTrait as ModuleTrait;
 use Horde\Hordectl\Output;
 use Horde\Hordectl\ConfigHelper;
 use Horde\Hordectl\ConfigManager;
+use Horde\Hordectl\McpClientTrait;
+use Horde\Hordectl\TargetCapabilityTrait;
 use Horde\Injector\Injector;
 use Horde\Argv\Parser;
 use Horde\Argv\Option;
@@ -41,6 +43,8 @@ class SessionHandler implements Module, ModuleUsage
 {
     use ModuleTrait;
     use ConfigureHelperTrait;
+    use TargetCapabilityTrait;
+    use McpClientTrait;
 
     protected HordeCli $cli;
     protected Output $output;
@@ -165,6 +169,13 @@ class SessionHandler implements Module, ModuleUsage
                     'help' => 'If $conf[secret_key] is empty after the run, autogenerate one and write it. Session HKDF key derivation refuses an empty master.',
                 ]
             ),
+            new Option(
+                '--mcp',
+                [
+                    'action' => 'store_true',
+                    'help' => 'Apply the configuration through the target admin MCP API',
+                ]
+            ),
         ];
     }
 
@@ -181,12 +192,16 @@ class SessionHandler implements Module, ModuleUsage
             return false;
         }
 
-        // Check target capability
-        $target = $this->requireConfigureCapability();
-
         [$opts, $args] = $this->handleCommandline($argv);
 
         try {
+            if ($opts->mcp ?? false) {
+                return $this->handleMcp($opts);
+            }
+
+            // Check target capability
+            $target = $this->requireConfigureCapability();
+
             // Get installation directory from target
             $installDir = $target->hordeInstallDir;
             if (!$installDir) {
@@ -230,6 +245,65 @@ class SessionHandler implements Module, ModuleUsage
             $this->cli->fatal($e->getMessage());
             return false;
         }
+    }
+
+    private function handleMcp(object $opts): bool
+    {
+        if ($opts->ensure_session_secret ?? false) {
+            throw new RuntimeException('--ensure-session-secret is not supported through the MCP configuration API.');
+        }
+
+        $target = $this->requireApiCapability();
+        $client = $this->createMcpClientFromTarget($target);
+
+        if ($opts->show ?? false) {
+            $value = $client->callToolValue('horde.config.get');
+            $this->cli->writeln(json_encode($value, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+            return true;
+        }
+
+        $current = $client->callToolValue('horde.config.get');
+        $currentSession = is_array($current['sessionhandler'] ?? null)
+            ? $current['sessionhandler']
+            : [];
+        $type = strtolower((string) ($opts->type ?? $currentSession['type'] ?? 'builtin'));
+        $params = is_array($currentSession['params'] ?? null) ? $currentSession['params'] : [];
+
+        if (isset($opts->path)) {
+            $params['path'] = $opts->path;
+        }
+        if (isset($opts->memcache)) {
+            $params['memcache'] = $opts->memcache;
+        }
+        if (isset($opts->timeout)) {
+            $params['timeout'] = (int) $opts->timeout;
+        }
+        if (isset($opts->gc_maxlifetime)) {
+            $params['gc_maxlifetime'] = (int) $opts->gc_maxlifetime;
+        }
+        if (isset($opts->gc_probability)) {
+            $params['gc_probability'] = (int) $opts->gc_probability;
+        }
+
+        if (isset($opts->type) || $params !== []) {
+            $result = $client->callToolValue('horde.config.set_sessionhandler', [
+                'type' => $type,
+                'params' => $params,
+                'hashtable' => false,
+            ]);
+            $this->output->ok('Session handler configuration saved through MCP');
+            $this->cli->writeln(json_encode($result, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+        }
+
+        if (isset($opts->cookie_domain)) {
+            $result = $client->callToolValue('horde.config.set_cookie_domain', [
+                'domain' => $opts->cookie_domain,
+            ]);
+            $this->output->ok('Cookie domain saved through MCP');
+            $this->cli->writeln(json_encode($result, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+        }
+
+        return true;
     }
 
     /**

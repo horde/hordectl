@@ -16,6 +16,7 @@ use Horde\Cli\Modular\ModuleUsage;
 use Horde\Hordectl\ConfigManager;
 use Horde\Hordectl\HordectlModuleTrait as ModuleTrait;
 use Horde\Hordectl\Output;
+use Horde\Hordectl\McpClientTrait;
 use Horde\Hordectl\TargetCapabilityTrait;
 use Horde\Injector\Injector;
 use Horde\Argv\Parser;
@@ -26,7 +27,10 @@ use Horde\Cli\Cli as HordeCli;
  * Activate Horde installation
  *
  * Copies default configuration files from vendor/horde/horde/config
- * to var/config/horde to initialize the installation.
+ * to var/config/horde to initialize the installation base app.
+ *
+ * When adding a target --app, tries to talk to the Admin MCP API to write a default conf.php file for that app.
+ * You can then use the configure command to modify either the horde base config or the individual app's config.
  *
  * Usage:
  *   hordectl activate           # Copy conf.php.dist to conf.php
@@ -38,6 +42,7 @@ class Activate implements Module, ModuleUsage
 {
     use ModuleTrait;
     use TargetCapabilityTrait;
+    use McpClientTrait;
 
     protected HordeCli $cli;
     protected Output $output;
@@ -63,6 +68,21 @@ class Activate implements Module, ModuleUsage
                     'help' => 'Overwrite existing conf.php',
                 ]
             ),
+            new \Horde\Argv\Option(
+                '--app',
+                [
+                    'action' => 'store',
+                    'type' => 'string',
+                    'help' => 'Application to activate (default: horde)',
+                ]
+            ),
+            new \Horde\Argv\Option(
+                '--mcp',
+                [
+                    'action' => 'store_true',
+                    'help' => 'Activate through the target admin MCP API (implied by --app)',
+                ]
+            ),
         ];
     }
 
@@ -79,12 +99,17 @@ class Activate implements Module, ModuleUsage
             return false;
         }
 
-        // Check target capability
-        $target = $this->requireFilesystemCapability();
-
         [$opts, $args] = $this->handleCommandline($argv);
 
         try {
+            if (($opts->mcp ?? false)
+                || (($opts->app ?? null) !== null && $opts->app !== 'horde')) {
+                return $this->handleMcp($opts);
+            }
+
+            // Check target capability
+            $target = $this->requireFilesystemCapability();
+
             // Get installation directory from target
             $installDir = $target->hordeInstallDir;
             if (!$installDir) {
@@ -179,14 +204,28 @@ class Activate implements Module, ModuleUsage
         }
     }
 
+    private function handleMcp(object $opts): bool
+    {
+        $target = $this->requireApiCapability();
+        $client = $this->createMcpClientFromTarget($target);
+        $result = $client->callToolValue('horde.config.activate', [
+            'app' => (string) ($opts->app ?? 'horde'),
+            'force' => (bool) ($opts->force ?? false),
+        ]);
+        $this->output->ok('Application configuration activated through MCP');
+        $this->cli->writeln(json_encode($result, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+        return true;
+    }
+
     public function getUsage(): string
     {
-        return 'activate [--force]
+        return 'activate [--app=APP] [--force] [--mcp]
 
-Activate a Horde installation by copying default configuration files.
+Activate a Horde installation or application configuration.
 
-This command copies conf.php.dist from vendor/horde/horde/config to
-var/config/horde/conf.php, initializing your Horde installation.
+Without --mcp, this command initializes the local Horde base configuration.
+For an application other than horde, --app automatically uses the target MCP
+API. --mcp can also be used explicitly.
 
 Note: This command requires a local target with filesystem access.
       Remote targets cannot be activated via hordectl.
@@ -195,12 +234,19 @@ OPTIONS
     --force
         Overwrite existing conf.php if it already exists
 
+    --app=APP
+        Application to activate when using --mcp
+
+    --mcp
+        Use the target admin MCP API instead of local filesystem access
+
 EXAMPLES
     # Activate fresh installation
     hordectl activate
 
     # Overwrite existing configuration
     hordectl activate --force
+    hordectl activate --mcp --app=nag
 ';
     }
 

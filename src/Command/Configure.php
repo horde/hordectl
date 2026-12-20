@@ -70,6 +70,29 @@ class Configure implements Module, ModuleUsage
             return false;
         }
 
+        if ($argv[0] === 'config' && !in_array($argv[1] ?? null, [
+            'auth',
+            'database',
+            'groups',
+            'ldap',
+            'permissions',
+            'session',
+            'sessionhandler',
+            'tokens',
+        ], true)) {
+            return false;
+        }
+        if (in_array($argv[1] ?? null, [
+            'get',
+            'schema',
+            'validate',
+            'set',
+            'apply',
+            'patch',
+            'activate',
+        ], true)) {
+            return false;
+        }
         if ($argv[0] !== 'configure' && $argv[0] !== 'config') {
             return false;
         }
@@ -108,7 +131,7 @@ class Configure implements Module, ModuleUsage
     {
         $this->cli->writeln();
         $this->cli->writeln('Usage: hordectl configure SUBCOMMAND [OPTIONS]');
-        $this->cli->writeln('       hordectl config SUBCOMMAND [OPTIONS]');
+        $this->cli->writeln('       hordectl config SUBCOMMAND [OPTIONS]  (alias)');
         $this->cli->writeln();
         $this->cli->writeln('Configure Horde subsystems and settings.');
         $this->cli->writeln();
@@ -116,6 +139,19 @@ class Configure implements Module, ModuleUsage
         $this->cli->writeln('      Remote targets cannot be configured via hordectl.');
         $this->cli->writeln();
         $this->cli->writeln('Available subcommands:');
+        $this->cli->writeln();
+        $this->cli->writeln('Schema-driven configuration (MCP):');
+        $this->cli->writeln('  get --app APP                   Read the current configuration');
+        $this->cli->writeln('  schema --app APP                Read the configuration schema');
+        $this->cli->writeln('  validate --app APP --file FILE  Validate JSON configuration');
+        $this->cli->writeln('  set PATH VALUE --app APP        Set one JSON Pointer path');
+        $this->cli->writeln('  apply --app APP --file FILE     Apply JSON Patch operations');
+        $this->cli->writeln('  patch --app APP --file FILE     Alias for apply');
+        $this->cli->writeln('  activate --app APP [--force]    Activate application configuration');
+        $this->cli->writeln('  --app APP                       Application name (default: horde)');
+        $this->cli->writeln('  --op add|replace|remove         Operation for set (default: replace)');
+        $this->cli->writeln('  config                          Alias for configure');
+        $this->cli->writeln();
 
         $subcommands = $this->listModules();
         if (empty($subcommands)) {
@@ -131,6 +167,33 @@ class Configure implements Module, ModuleUsage
         $this->cli->writeln();
         $this->cli->writeln('Run \'hordectl configure SUBCOMMAND --help\' for more information on a subcommand.');
         $this->cli->writeln();
+    }
+
+    /**
+     * Return detailed parent-command help for the help command.
+     *
+     * @return list<string>
+     */
+    public function getUsageDescription(): array
+    {
+        return [
+            'Usage: hordectl configure SUBCOMMAND [OPTIONS]',
+            '       hordectl config SUBCOMMAND [OPTIONS]  (alias)',
+            '',
+            'Schema-driven configuration (MCP):',
+            '  get --app APP                   Read the current configuration',
+            '  schema --app APP                Read the configuration schema',
+            '  validate --app APP --file FILE  Validate JSON configuration',
+            '  set PATH VALUE --app APP        Set one JSON Pointer path',
+            '  apply --app APP --file FILE     Apply JSON Patch operations',
+            '  patch --app APP --file FILE     Alias for apply',
+            '  activate --app APP [--force]    Activate application configuration',
+            '  --app APP                       Application name (default: horde)',
+            '  --op add|replace|remove         Operation for set (default: replace)',
+            '',
+            'Native local configuration:',
+            '  database, auth, groups, ldap, permissions, session, sessionhandler, tokens',
+        ];
     }
 
     /**
