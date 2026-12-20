@@ -58,6 +58,21 @@ class Update implements Module
             ]
         );
         $this->parser->addOption(
+            '--verify-ssl',
+            [
+                'action' => 'store_true',
+                'help' => 'Verify SSL certificates',
+                'default' => null,
+            ]
+        );
+        $this->parser->addOption(
+            '--skip-validation',
+            [
+                'action' => 'store_true',
+                'help' => 'Skip the endpoint readiness probe',
+            ]
+        );
+        $this->parser->addOption(
             '--endpoint',
             [
                 'help' => 'API endpoint URL (empty string to remove)',
@@ -117,6 +132,7 @@ class Update implements Module
         $endpoint = $existing->endpoint;
         $adminSecret = $existing->adminSecret;
         $description = $existing->description;
+        $verifySsl = $existing->verifySsl;
 
         // Update path for local targets
         if (isset($opts['path']) && $existing->isLocal()) {
@@ -132,7 +148,9 @@ class Update implements Module
         if (isset($opts['endpoint'])) {
             if ($opts['endpoint'] !== '') {
                 // Validate endpoint by testing observability/readiness
-                $validEndpoint = $this->validateEndpoint($opts['endpoint']);
+                $validEndpoint = $opts['skip_validation']
+                    ? rtrim($opts['endpoint'], '/')
+                    : $this->validateEndpoint($opts['endpoint']);
                 if ($validEndpoint === null) {
                     $this->cli->writeln();
                     $this->output->warn('Could not validate endpoint');
@@ -166,6 +184,9 @@ class Update implements Module
         if (isset($opts['description'])) {
             $description = $opts['description'] !== '' ? $opts['description'] : null;
         }
+        if (isset($opts['verify_ssl'])) {
+            $verifySsl = (bool) $opts['verify_ssl'];
+        }
 
         return new Target(
             name: $existing->name,
@@ -174,7 +195,7 @@ class Update implements Module
             hordeInstallDir: $hordeInstallDir,
             endpoint: $endpoint,
             adminSecret: $adminSecret,
-            verifySsl: $existing->verifySsl,
+            verifySsl: $verifySsl,
             description: $description,
             autoDetected: $existing->autoDetected,
             fromEnv: $existing->fromEnv

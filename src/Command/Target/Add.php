@@ -91,6 +91,13 @@ class Add implements Module
                 'default' => true,
             ]
         );
+        $this->parser->addOption(
+            '--skip-validation',
+            [
+                'action' => 'store_true',
+                'help' => 'Skip the endpoint readiness probe',
+            ]
+        );
 
         // Allow options after positional arguments for this command
         $this->parser->allowInterspersedArgs = true;
@@ -176,7 +183,9 @@ class Add implements Module
         // Validate endpoint if provided
         $endpoint = $opts['endpoint'] ?? null;
         if ($endpoint !== null) {
-            $validEndpoint = $this->validateEndpoint($endpoint);
+            $validEndpoint = $opts['skip_validation']
+                ? rtrim($endpoint, '/')
+                : $this->validateEndpoint($endpoint);
             if ($validEndpoint === null) {
                 $this->cli->fatal('Could not validate endpoint. Tested both ' . $endpoint . '/observability/readiness and ' . $endpoint . '/horde/observability/readiness');
                 return null;
@@ -214,7 +223,9 @@ class Add implements Module
         }
 
         // Validate endpoint
-        $validEndpoint = $this->validateEndpoint($endpoint);
+        $validEndpoint = $opts['skip_validation']
+            ? rtrim($endpoint, '/')
+            : $this->validateEndpoint($endpoint);
         if ($validEndpoint === null) {
             $this->cli->fatal('Could not validate endpoint. Tested both ' . $endpoint . '/observability/readiness and ' . $endpoint . '/horde/observability/readiness');
             return null;
@@ -309,5 +320,6 @@ class Add implements Module
         $this->cli->writeln("  --secret=<value>          Admin API secret (required for remote, optional for local)");
         $this->cli->writeln("  --description=<text>      Target description");
         $this->cli->writeln("  --verify-ssl              Verify SSL certificates (default: true)");
+        $this->cli->writeln("  --skip-validation         Skip endpoint readiness validation");
     }
 }
