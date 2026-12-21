@@ -1,4 +1,22 @@
 ---
+1.2.0-alpha4:
+  api: 1.2.0-alpha4
+  state:
+    release: alpha
+    api: alpha
+  date: 2026-12-21
+  license:
+    identifier: LGPL-2.1-only
+    uri: https://spdx.org/licenses/LGPL-2.1-only.html
+  notes: |-
+    docs: Webserver config wording
+    docs: Update help for new CLI switches
+    feat: Support "not configured" outcome in test command
+    feat: Support skipping readiness probe when adding target
+    feat: Support both json and yaml for configure
+    feat: Mention cookie domain when activating base
+    feat: Support "not configured" status
+    fix: Ensure cwd is readable before trying to read it
 1.2.0-alpha3:
   api: 1.2.0-alpha3
   state:

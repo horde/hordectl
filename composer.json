@@ -15,7 +15,7 @@
         "deploy",
         "configure"
     ],
-    "time": "2026-12-20",
+    "time": "2026-12-21",
     "repositories": [],
     "require": {
         "php": "^8.2",
