@@ -298,10 +298,11 @@ class ConfigHelper
      * Creates backup:
      * - Saves current file to conf.bak.php before writing
      *
+     * @param bool $backup Create a backup before writing
      * @return bool True on success
      * @throws RuntimeException If backup or write fails
      */
-    public function save(): bool
+    public function save(bool $backup = true): bool
     {
         // Ensure config directory exists
         if (!is_dir($this->confDir)) {
@@ -313,7 +314,7 @@ class ConfigHelper
         }
 
         // Create backup if file exists
-        if ($this->fileExists) {
+        if ($backup && $this->fileExists) {
             $backupFile = $this->confDir . '/conf.bak.php';
             if (!copy($this->confFile, $backupFile)) {
                 throw new RuntimeException("Failed to create backup: {$backupFile}");

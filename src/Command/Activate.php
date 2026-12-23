@@ -159,16 +159,25 @@ class Activate implements Module, ModuleUsage
                 $this->output->ok("Created directory: $targetDir");
             }
 
-            // Copy conf.php.dist to conf.php
-            if (!copy($sourceFile, $targetFile)) {
-                $this->cli->fatal("Failed to copy configuration file");
+            // Backup existing configuration before overwriting
+            if (($opts->force ?? false) && file_exists($targetFile)) {
+                $backupFile = $targetDir . '/conf.bak.php';
+                if (!copy($targetFile, $backupFile)) {
+                    $this->cli->fatal("Failed to create configuration file backup: $backupFile");
+                }
             }
 
-            // Set permissions
+            // Copy conf.php.dist to conf.php
+            if (!copy($sourceFile, $targetFile)) {
+                $this->cli->fatal("Failed to write configuration file: $targetFile");
+            }
+
+	    // Set permissions
+	    // TODO: When overwriting an existing file we should probably preserve pre-existing mode?
             chmod($targetFile, 0o600);
 
             $this->cli->writeln();
-            $this->output->ok('Configuration file created');
+            $this->output->ok('Configuration file written');
             $this->cli->writeln("  Created: $targetFile");
             $this->cli->writeln("  Source: $sourceFile");
 
@@ -202,7 +211,7 @@ class Activate implements Module, ModuleUsage
                     if ($opts->cookie_domain !== null || $serverName !== null) {
                         $config->setValue('cookie.domain', $cookieDomain);
                     }
-                    $config->save();
+                    $config->save(backup: false);
                     $this->output->ok('Server and cookie configuration applied');
                 }
             } else {
