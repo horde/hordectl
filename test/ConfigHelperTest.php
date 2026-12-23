@@ -302,6 +302,33 @@ class ConfigHelperTest extends TestCase
         $this->assertStringContainsString('$override_value', $content);
     }
 
+    public function testSavePreservesLiteralExpressions(): void
+    {
+        file_put_contents(
+            $this->configFile,
+            <<<'PHP'
+<?php
+/* CONFIG START. DO NOT CHANGE ANYTHING IN OR AFTER THIS LINE. */
+$conf['server']['name'] = $_SERVER['SERVER_NAME'] ?? $_SERVER['HTTP_HOST'] ?? 'localhost';
+$conf['sql'] = [];
+/* CONFIG END. DO NOT CHANGE ANYTHING IN OR BEFORE THIS LINE. */
+PHP
+        );
+
+        $helper = new ConfigHelper('horde', $this->installDir);
+        $helper->setValue('sql.port', 5432);
+        $helper->save();
+        $helper->setValue('sql.hostspec', 'localhost');
+        $helper->save();
+
+        $content = file_get_contents($this->configFile);
+        $this->assertStringContainsString(
+            "\$_SERVER['SERVER_NAME'] ?? \$_SERVER['HTTP_HOST'] ?? 'localhost'",
+            $content
+        );
+        $this->assertStringContainsString("\$conf['sql']['port'] = 5432;", $content);
+    }
+
     public function testRestoreFromBackup(): void
     {
         $this->seedConfigFile();
