@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Horde\Hordectl\Service;
 
 use Horde\PhpConfigFile\PhpConfigFile;
+use Horde\PhpConfigFile\ReadMode;
+use Horde\PhpConfigFile\Formatter\ClassicHordeFormatter;
 use RuntimeException;
 use Exception;
 
@@ -82,9 +84,12 @@ class ConfigFileWriter
         }
 
         try {
-            $config = new PhpConfigFile($confPath);
+            $config = new PhpConfigFile(
+                $confPath,
+                formatter: new ClassicHordeFormatter()
+            );
             $config->readConfigFile();
-            $parsed = $config->parseContent();
+            $parsed = $config->parseContent(mode: ReadMode::LiteralCode);
 
             // Update the config array - must be inside $conf
             $parsed['conf']['admin_api']['admin_secret'] = $secret;
@@ -120,9 +125,12 @@ class ConfigFileWriter
         }
 
         try {
-            $config = new PhpConfigFile($confPath);
+            $config = new PhpConfigFile(
+                $confPath,
+                formatter: new ClassicHordeFormatter()
+            );
             $config->readConfigFile();
-            $parsed = $config->parseContent();
+            $parsed = $config->parseContent(mode: ReadMode::LiteralCode);
 
             $parsed['conf']['admin_api']['enabled'] = true;
 
