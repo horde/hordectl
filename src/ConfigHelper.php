@@ -12,6 +12,8 @@ declare(strict_types=1);
 namespace Horde\Hordectl;
 
 use Horde\PhpConfigFile\PhpConfigFile;
+use Horde\PhpConfigFile\ReadMode;
+use Horde\PhpConfigFile\Formatter\ClassicHordeFormatter;
 use RuntimeException;
 use InvalidArgumentException;
 
@@ -34,6 +36,7 @@ class ConfigHelper
 {
     private PhpConfigFile $file;
     private array $conf = [];
+    private array $literalConf = [];
     private string $confDir;
     private string $confFile;
     private bool $fileExists = false;
@@ -85,7 +88,8 @@ class ConfigHelper
         $this->file = new PhpConfigFile(
             configFilePath: $this->confFile,
             header: '/* CONFIG START. DO NOT CHANGE ANYTHING IN OR AFTER THIS LINE. */',
-            footer: '/* CONFIG END. DO NOT CHANGE ANYTHING IN OR BEFORE THIS LINE. */'
+            footer: '/* CONFIG END. DO NOT CHANGE ANYTHING IN OR BEFORE THIS LINE. */',
+            formatter: new ClassicHordeFormatter()
         );
 
         // Load current configuration
@@ -101,11 +105,14 @@ class ConfigHelper
     {
         $this->file->readConfigFile();
 
-        // Parse only the managed section (between markers)
         $parsed = $this->file->parseContent(area: 'contentBetweenHeaderAndFooter');
+        $literalParsed = $this->file->parseContent(
+            area: 'contentBetweenHeaderAndFooter',
+            mode: ReadMode::LiteralCode
+        );
 
-        // Extract $conf array from parsed variables
         $this->conf = $parsed['conf'] ?? [];
+        $this->literalConf = $literalParsed['conf'] ?? $this->conf;
     }
 
     /**
@@ -156,12 +163,14 @@ class ConfigHelper
 
         $keys = explode('.', $path);
         $ref = &$this->conf;
+        $literalRef = &$this->literalConf;
 
         // Navigate to the target location, creating arrays as needed
         foreach ($keys as $i => $key) {
             // Last key: set the value
             if ($i === count($keys) - 1) {
                 $ref[$key] = $value;
+                $literalRef[$key] = $value;
                 break;
             }
 
@@ -169,8 +178,12 @@ class ConfigHelper
             if (!isset($ref[$key]) || !is_array($ref[$key])) {
                 $ref[$key] = [];
             }
+            if (!isset($literalRef[$key]) || !is_array($literalRef[$key])) {
+                $literalRef[$key] = [];
+            }
 
             $ref = &$ref[$key];
+            $literalRef = &$literalRef[$key];
         }
     }
 
@@ -187,6 +200,7 @@ class ConfigHelper
     {
         $keys = explode('.', $path);
         $ref = &$this->conf;
+        $literalRef = &$this->literalConf;
 
         // Navigate to parent of target
         for ($i = 0; $i < count($keys) - 1; $i++) {
@@ -194,13 +208,18 @@ class ConfigHelper
             if (!isset($ref[$key]) || !is_array($ref[$key])) {
                 return false; // Path doesn't exist
             }
+            if (!isset($literalRef[$key]) || !is_array($literalRef[$key])) {
+                return false;
+            }
             $ref = &$ref[$key];
+            $literalRef = &$literalRef[$key];
         }
 
         // Unset the final key
         $finalKey = $keys[count($keys) - 1];
         if (isset($ref[$finalKey])) {
             unset($ref[$finalKey]);
+            unset($literalRef[$finalKey]);
             return true;
         }
 
@@ -256,6 +275,7 @@ class ConfigHelper
     public function setAll(array $conf): void
     {
         $this->conf = $conf;
+        $this->literalConf = $conf;
     }
 
     /**
@@ -322,8 +342,7 @@ class ConfigHelper
         }
 
         // Write configuration
-        // PhpConfigFile expects variables as associative array
-        $this->file->writeConfigFile(['conf' => $this->conf]);
+        $this->file->writeConfigFile(['conf' => $this->literalConf]);
 
         // Update file existence flag
         $this->fileExists = true;
