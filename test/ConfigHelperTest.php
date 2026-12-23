@@ -358,6 +358,20 @@ class ConfigHelperTest extends TestCase
         );
     }
 
+    public function testSaveWithoutBackup(): void
+    {
+        $this->seedConfigFile();
+        $helper = new ConfigHelper('horde', $this->installDir);
+
+        $helper->save();
+        $backup = file_get_contents($helper->getBackupFile());
+        $helper->setValue('sql.phptype', 'pgsql');
+        $helper->save(backup: false);
+
+        $this->assertSame($backup, file_get_contents($helper->getBackupFile()));
+        $this->assertSame('pgsql', $helper->getValue('sql.phptype'));
+    }
+
     public function testSaveToNonWritableDirectory(): void
     {
         $this->seedConfigFile();
